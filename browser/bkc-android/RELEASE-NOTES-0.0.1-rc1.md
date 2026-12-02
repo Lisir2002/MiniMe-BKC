@@ -32,6 +32,19 @@ cd browser/bkc-android
 # 产物：app/build/outputs/apk/release/app-release.apk
 ```
 
+## 构建链验证（诚实说明）
+
+本环境已安装 Android SDK（platform 35 / build-tools 35.0.0），并用一枚**占位 GeckoView AAR**（Mozilla 官方 161.0 arm64-v8a，仅用于编译期验证）跑通了完整 release 构建链：
+
+- `:app:minifyReleaseWithR8` 成功（映射表 18 MB），确认 R8 规则正确；
+- `:app:assembleRelease` 成功，产出 `app-release.apk`；
+- `apksigner verify` 通过，签名证书 SHA256 `745369d05e9f753b2e053afd96e3d30043a000532d922abfa73b04c2a5949835`，与正式密钥指纹一致；
+- 产物含 `lib/arm64-v8a/` native 库。
+
+期间修复了两个真实缺陷：Gradle 未显式加载 `local.properties` 导致签名不生效；GeckoView 可选依赖（GMS FIDO / Guava / snakeyaml）触发 R8 missing-class 告警。均已提交。
+
 ## 已知限制
 
-- 本 release tag 完成源码、内核压缩产物、R8 与签名配置；APK 二进制产物需在有 Android SDK/NDK 与 BKC GeckoView AAR（arm64）的环境构建后补充。
+- **本次验证用的占位 AAR 不是 BKC 内核**，因此验证产出的 APK 不作为 0.0.1-rc1 发布件。
+- 真正可安装的 0.0.1-rc1 APK 需用本仓库源码构建的 **BKC GeckoView AAR（arm64）** 重编：该 AAR 需 Android NDK + 完整 Gecko arm64 编译，耗时较长，留待具备 NDK 的环境执行。
+- 本 release tag 交付：源码、Firefox 官方方法压缩的内核产物（`kernel/libxul.so.xz` + `SHA256SUMS`）、R8 与正式签名配置、已验证的构建链与发布说明。
