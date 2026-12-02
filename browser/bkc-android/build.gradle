@@ -1,0 +1,10 @@
+// BKC Browser 根构建脚本。
+// 版本集中在 gradle/libs.versions.toml，避免散落魔数。
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.android) apply false
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 低版本兜底图标（API < 26）：简单的琥珀铜六边形 + 深色内核 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bkc_ink" />
+    <item android:gravity="center" android:width="48dp" android:height="48dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bkc_amber" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</layer-list>

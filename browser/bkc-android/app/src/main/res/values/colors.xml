@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 品牌：琥珀铜（延续 BKC 设计语言） -->
+    <color name="bkc_amber">#C8863C</color>
+    <color name="bkc_amber_dark">#A86A28</color>
+    <color name="bkc_amber_light">#E4B27A</color>
+
+    <!-- 暖深灰中性（仪器外壳） -->
+    <color name="bkc_ink">#1C1A17</color>
+    <color name="bkc_slate">#2A2722</color>
+    <color name="bkc_slate_light">#3A362F</color>
+    <color name="bkc_line">#48433A</color>
+
+    <!-- 纸张内容区 -->
+    <color name="bkc_paper">#FAF8F3</color>
+    <color name="bkc_paper_dim">#EDE9DF</color>
+    <color name="bkc_text">#26231E</color>
+    <color name="bkc_text_muted">#6E685C</color>
+
+    <!-- 语义色 -->
+    <color name="bkc_success">#5E8E5A</color>
+    <color name="bkc_warn">#C86A3C</color>
+    <color name="bkc_white">#FFFFFF</color>
+    <color name="bkc_transparent">#00000000</color>
+</resources>

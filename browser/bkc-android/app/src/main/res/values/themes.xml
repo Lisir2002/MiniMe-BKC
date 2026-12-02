@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.BkcBrowser" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/bkc_amber</item>
+        <item name="colorOnPrimary">@color/bkc_ink</item>
+        <item name="colorPrimaryContainer">@color/bkc_amber_light</item>
+        <item name="colorSecondary">@color/bkc_slate_light</item>
+        <item name="android:colorBackground">@color/bkc_paper</item>
+        <item name="colorSurface">@color/bkc_paper</item>
+        <item name="colorSurfaceContainer">@color/bkc_paper_dim</item>
+        <item name="android:textColorPrimary">@color/bkc_text</item>
+        <item name="android:textColorSecondary">@color/bkc_text_muted</item>
+        <item name="android:statusBarColor">@color/bkc_ink</item>
+        <item name="android:navigationBarColor">@color/bkc_ink</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+    </style>
+</resources>

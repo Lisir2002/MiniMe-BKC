@@ -1,0 +1,21 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        // BKC GeckoView AAR：由 MiniMe-BKC 源码构建后发布到 mavenLocal()
+        // 详见 README「构建 BKC GeckoView AAR」一节
+        mavenLocal()
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "BkcBrowser"
+include ":app"

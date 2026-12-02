@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BKC Browser</string>
+    <string name="url_hint">搜索或输入网址</string>
+    <string name="action_back">后退</string>
+    <string name="action_forward">前进</string>
+    <string name="action_reload">刷新</string>
+    <string name="action_home">主页</string>
+    <string name="action_menu">菜单</string>
+    <string name="action_new_tab">新建标签</string>
+    <string name="action_close_tab">关闭标签</string>
+    <string name="action_bookmark">收藏</string>
+    <string name="action_bookmarks">书签</string>
+    <string name="action_history">历史</string>
+    <string name="action_downloads">下载</string>
+    <string name="action_settings">设置</string>
+    <string name="action_share">分享</string>
+    <string name="action_find">查找</string>
+
+    <string name="menu_new_tab">新建标签页</string>
+    <string name="menu_bookmarks">书签</string>
+    <string name="menu_history">历史记录</string>
+    <string name="menu_downloads">下载</string>
+    <string name="menu_settings">设置</string>
+    <string name="menu_share">分享页面</string>
+    <string name="menu_find">在页面中查找</string>
+    <string name="menu_about">关于 BKC Browser</string>
+
+    <string name="newtab_title">欢迎使用 BKC Browser</string>
+    <string name="newtab_subtitle">由 BKC 内核驱动</string>
+    <string name="newtab_search_hint">在上方地址栏搜索，或输入网址</string>
+
+    <string name="empty_bookmarks">还没有书签</string>
+    <string name="empty_history">还没有历史记录</string>
+    <string name="empty_downloads">还没有下载</string>
+
+    <string name="settings_general">常规</string>
+    <string name="settings_search_engine">默认搜索引擎</string>
+    <string name="settings_homepage">主页</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">内核版本</string>
+
+    <string name="about_text">BKC Browser — 基于 BKC 内核的安卓浏览器\n内核版本 163.0a1</string>
+
+    <string name="msg_bookmark_added">已添加书签</string>
+    <string name="msg_bookmark_removed">已移除书签</string>
+    <string name="msg_download_started">开始下载</string>
+    <string name="msg_error_load">加载失败</string>
+</resources>
