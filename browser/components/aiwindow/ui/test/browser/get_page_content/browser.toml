@@ -1,0 +1,15 @@
+[DEFAULT]
+prefs = [
+  # head.js sets this only during each test; model requests from the Smart
+  # Window new tab page outside one, as in verify reruns, must stay local too.
+  "browser.smartwindow.endpoint=http://localhost:0/v1",
+]
+support-files = [
+  "head.js",
+  "../head.js",
+]
+skip-if = [
+  "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && tsan", # Bug 2057552
+]
+
+["browser_get_page_content_errors.js"]
