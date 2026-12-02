@@ -1,0 +1,78 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+with Files("**"):
+    BUG_COMPONENT = ("BKC", "Sandbox")
+
+# BKC 内置沙箱：核外脚本无感运行层（unkernel 复用）。
+# 纯特权 JS 模块，走 moz-src:/// scheme；无 C++ 组件、无 XPCOM manifest。
+MOZ_SRC_FILES += [
+    "BKCSandboxAgent.sys.mjs",
+    "BKCSandboxAgentA11y.sys.mjs",
+    "BKCSandboxAgentBiDi.sys.mjs",
+    "BKCSandboxAgentInfer.sys.mjs",
+    "BKCSandboxAgentSnapshot.sys.mjs",
+    "BKCSandboxAgentTools.sys.mjs",
+    "BKCSandboxAudio.sys.mjs",
+    "BKCSandboxContent.sys.mjs",
+    "BKCSandboxHost.sys.mjs",
+    "BKCSandboxNet.sys.mjs",
+    "BKCSandboxPortBridge.sys.mjs",
+    "BKCSandboxScripts.sys.mjs",
+    "BKCSandboxShim.sys.mjs",
+]
+
+# 核外脚本（guest 侧真实脚本文件，经 manifest stdin/argv 无感执行）
+MOZ_SRC_FILES += [
+    "scripts/adshield-judge.sh",
+    "scripts/collect-extract.py",
+    "scripts/image-stats.sh",
+    "scripts/py-collector-bootstrap.sh",
+]
+
+# vendored unkernel（第三方，许可与义务见 vendor/unkernel/BKC-VENDORED.md）：
+# MIT SDK + GPL-2.0 内核 wasm。GPU 产物（virgl/kwvk）未引入。
+MOZ_SRC_FILES += [
+    "vendor/unkernel/BKC-VENDORED.md",
+    "vendor/unkernel/dist/_chunks/core.mjs",
+    "vendor/unkernel/dist/unkernel.wasm",
+    "vendor/unkernel/dist/web.mjs",
+    "vendor/unkernel/LICENSE",
+    "vendor/unkernel/LICENSE-MIT",
+    "vendor/unkernel/THIRD-PARTY.md",
+]
+
+# ---- about:license 登记（GPL-2.0 义务的构建内声明）----
+# 内核 wasm（GPL-2.0-only）与 JS SDK（MIT）分开登记，spdx 供 SBOM 使用。
+LICENSES += [
+    "unkernel-kernel",
+    "unkernel-sdk",
+]
+LICENSES["unkernel-kernel"].title = "unkernel Linux Kernel License"
+LICENSES["unkernel-kernel"].text = "vendor/unkernel/LICENSE"
+LICENSES["unkernel-kernel"].spdx = "GPL-2.0-only"
+LICENSES["unkernel-kernel"].notice = """
+<p>This license applies to the Linux kernel WebAssembly module
+(<code>toolkit/components/bkc-sandbox/vendor/unkernel/dist/unkernel.wasm</code>),
+compiled from Linux 7.3.4 with the unkernel arch/wasm patches
+(<a href="https://github.com/pithings/unkernel">pithings/unkernel</a>,
+commit <code>6f3b27b94da3ed3b5012df40a06403394717762c</code>). The
+corresponding source is offered per the notice in
+<code>vendor/unkernel/BKC-VENDORED.md</code>.</p>
+"""
+LICENSES["unkernel-sdk"].title = "unkernel JavaScript SDK License"
+LICENSES["unkernel-sdk"].text = "vendor/unkernel/LICENSE-MIT"
+LICENSES["unkernel-sdk"].spdx = "MIT"
+LICENSES["unkernel-sdk"].notice = """
+<p>This license applies to the unkernel JavaScript SDK
+(<code>toolkit/components/bkc-sandbox/vendor/unkernel/dist/*.mjs</code>).</p>
+"""
+
+LICENSED_UNDER += [
+    "unkernel-kernel",
+    "unkernel-sdk",
+]
+LICENSED_UNDER["unkernel-kernel"].paths = [
+    "vendor/unkernel/dist/unkernel.wasm",
+]

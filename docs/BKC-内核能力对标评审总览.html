@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BKC 内核能力对标 Chromium · 评审总览</title>
+<style>
+  :root {
+    --ink: #1a2230; --ink2: #4a5568; --line: #e2e8f0;
+    --bg: #f6f8fb; --card: #ffffff; --accent: #2b5ce6; --accent-soft: #eaf0ff;
+    --up: #d92b2b; --down: #128a5b; --amber: #b7791f; --amber-soft: #fff6e5;
+    --green-soft: #e9f7ef; --red-soft: #fdeaea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.6; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 28px 64px; }
+  header { border-bottom: 3px solid var(--ink); padding-bottom: 18px; margin-bottom: 24px; }
+  h1 { font-size: 27px; margin: 0 0 6px; letter-spacing: -.3px; }
+  .sub { color: var(--ink2); font-size: 13px; }
+  .sub b { color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 30px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; box-shadow: 0 1px 3px rgba(20,30,60,.04); }
+  .kpi .num { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+  .kpi .lbl { color: var(--ink2); font-size: 12px; margin-top: 6px; }
+  .kpi.good .num { color: var(--down); }
+  .kpi.blue .num { color: var(--accent); }
+  h2 { font-size: 18px; margin: 34px 0 14px; padding-left: 11px; border-left: 4px solid var(--accent); }
+  h2 .en { color: var(--ink2); font-weight: 400; font-size: 12px; margin-left: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 6px 18px; box-shadow: 0 1px 3px rgba(20,30,60,.04); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink2); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px;
+    background: #fafbfd; }
+  tr:last-child td { border-bottom: none; }
+  td.dim { color: var(--ink2); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  .t-lead { background: var(--green-soft); color: var(--down); }
+  .t-eq { background: var(--accent-soft); color: var(--accent); }
+  .t-gap { background: var(--amber-soft); color: var(--amber); }
+  .t-own { background: #efe8ff; color: #6b46c1; }
+  .phase { display: grid; grid-template-columns: 92px 1fr; gap: 0; }
+  .phase .p-tag { font-weight: 800; font-size: 15px; color: var(--accent); padding: 16px 8px 16px 0; }
+  .phase .p-body { padding: 14px 0 14px 18px; border-left: 2px solid var(--line); margin: 6px 0; }
+  .phase .p-body b { font-size: 14px; }
+  .phase .p-body .meta { color: var(--ink2); font-size: 12px; margin-top: 4px; }
+  .pill { display:inline-block; background: var(--accent-soft); color: var(--accent); font-size: 11px;
+    font-weight:600; padding: 1px 8px; border-radius: 6px; margin: 2px 4px 2px 0; }
+  .pill.ok { background: var(--green-soft); color: var(--down); }
+  .pill.exp { background: var(--amber-soft); color: var(--amber); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .note { background: var(--amber-soft); border-left: 3px solid var(--amber); padding: 12px 16px;
+    border-radius: 0 8px 8px 0; font-size: 12.5px; color: #6b4e13; margin-top: 14px; }
+  .note b { color: #7a5a12; }
+  .redline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
+  .redline .r { background: var(--red-soft); border: 1px solid #f5c9c9; border-radius: 10px;
+    padding: 12px 14px; font-size: 12.5px; color: #8a2020; }
+  .redline .r b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .concl { background: var(--ink); color: #eef2fb; border-radius: 12px; padding: 20px 24px; font-size: 13.5px; }
+  .concl b { color: #fff; }
+  .concl .hi { color: #8fb4ff; font-weight: 700; }
+  footer { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line);
+    color: var(--ink2); font-size: 11.5px; }
+  code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  @media (max-width: 860px) { .kpis, .split, .redline { grid-template-columns: 1fr 1fr; } }
+  @media print { body { background: #fff; } .card, .kpi { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>BKC 内核能力对标 Chromium · 评审总览</h1>
+  <div class="sub">
+    日期 <b>2026-12-02</b> ｜ 对标对象 Google Chrome / Chromium（CDP · WebDriver BiDi · WebMCP · 内置 AI）｜
+    依据 <b>unkernel-复用评估报告 §5.18–5.21</b> 与 <b>BKC-内核能力对标Chromium研究方向</b>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi good"><div class="num">167</div><div class="lbl">回归用例全绿 · 0 FAIL（49+31+36+51）</div></div>
+  <div class="kpi blue"><div class="num">3 / 3</div><div class="lbl">对标阶段 P0→P1→P2 全部收口</div></div>
+  <div class="kpi"><div class="num">60%</div><div class="lbl">AX 快照压缩率（878→351 字节）</div></div>
+  <div class="kpi"><div class="num">3</div><div class="lbl">红线全程未破（CDP/Prompt API/BiDi）</div></div>
+</div>
+
+<h2>一、核心判断<span class="en">Strategic thesis</span></h2>
+<div class="card" style="padding:16px 18px;">
+  Chrome 从 Web 侧向上收编（WebMCP + CDP + 内置 AI）；BKC 从内核侧向下扎根（内生控制面 + 沙箱隔离 + 统一治理）。
+  对标的目的是<b>放大不对称优势</b>，而非逐项复刻。八个能力维度里，BKC 在<b>权限审计、会话生命周期、隔离边界</b>三项领先或独有，
+  感知/行动面相当，短板集中在站点工具化（WebMCP）——已用兼容层补齐。
+</div>
+
+<h2>二、对标能力矩阵<span class="en">Capability matrix · before → after</span></h2>
+<div class="card">
+<table>
+  <thead><tr><th style="width:13%">维度</th><th style="width:26%">Chromium / Google</th><th style="width:26%">BKC 收口后</th><th style="width:11%">差距性质</th><th>本轮变化</th></tr></thead>
+  <tbody>
+    <tr><td><b>感知面</b></td><td class="dim">CDP AX 树 + 上层压短 ref</td><td>真实 a11y 树 + 全局单调 ref + <b>压缩/增量/恢复句柄</b></td><td><span class="tag t-eq">相当</span></td><td>压缩率 60%、交互召回 100%</td></tr>
+    <tr><td><b>行动面</b></td><td class="dim">CDP 输入域 + Playwright locator</td><td>语义分发 + a11y 原生动作 + <b>统一工具轨</b></td><td><span class="tag t-eq">相当</span></td><td>content.* / webmcp.* / infer.* 接入</td></tr>
+    <tr><td><b>协议面</b></td><td class="dim">CDP（实验/受限）+ BiDi（翻译层）</td><td>轻量 JSON-RPC + <b>BiDi 最小适配（a11y 王牌）</b></td><td><span class="tag t-lead">更轻</span></td><td>外部客户端可经适配层对接</td></tr>
+    <tr><td><b>站点工具化</b></td><td class="dim">WebMCP · Chrome 149 原生</td><td><b>WebMCP 双轨兼容层</b>（防御探测+回退）</td><td><span class="tag t-gap">已补</span></td><td>有工具走工具、失败降级 a11y</td></tr>
+    <tr><td><b>端侧模型</b></td><td class="dim">Prompt API · Gemini Nano 2–4B</td><td><b>guest 沙箱推理 PoC</b>（可注入后端）</td><td><span class="tag t-own">路线不同</span></td><td>模型与 Agent 同受租约/kill-switch</td></tr>
+    <tr><td><b>隔离边界</b></td><td class="dim">a11y 树止于 tab 边界</td><td>wasm guest + <b>加强流通道</b>（fileMounts/imageJudge/shm）</td><td><span class="tag t-own">独有</span></td><td>Chrome 结构上拿不到</td></tr>
+    <tr><td><b>权限与审计</b></td><td class="dim">站点权限 + 用户手势，无统一账本</td><td>单次令牌 + scope/cap + 租约 + <code>agent.*</code> + kill-switch</td><td><span class="tag t-lead">领先</span></td><td>新增 infer-kill-linked 联停审计</td></tr>
+    <tr><td><b>会话生命周期</b></td><td class="dim">标签页关闭即失联</td><td>端口/内容通道/Agent <b>随会话统一释放</b></td><td><span class="tag t-lead">领先</span></td><td>kill switch 一并拔线</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>三、四阶段落地与验收<span class="en">Delivery timeline</span></h2>
+<div class="card">
+  <div class="phase">
+    <div class="p-tag">P0 ✅</div>
+    <div class="p-body"><b>AX 快照压缩与恢复句柄</b>　<span class="pill ok">31 PASS</span>
+      <div class="meta">新建 <code>BKCSandboxAgentSnapshot.sys.mjs</code>：容器穿透+文本上卷、按 ref 增量、结构签名恢复句柄。
+      压缩率 <b>60%</b>（端到端 47.8%）、交互召回 100%；恢复失败显式 E_STALE_REF，绝不猜点。</div>
+    </div>
+    <div class="p-tag">P1 ✅</div>
+    <div class="p-body"><b>沙箱采集工具面 + WebMCP 双轨</b>　<span class="pill ok">36 PASS</span>
+      <div class="meta">新建 <code>BKCSandboxAgentTools.sys.mjs</code>：content.* 读已裁决事实（不在 act 触发 guest 执行）；
+      webmcp.* 优先轨 + 失败 E_TOOL_FAILED 可回退 a11y。能力默认不给，统一 scope/cap/审计。</div>
+    </div>
+    <div class="p-tag" style="color:var(--amber)">P2 🔬</div>
+    <div class="p-body"><b>端侧推理 + BiDi 适配（探索性 PoC，设止损线）</b>　<span class="pill exp">51 PASS</span>
+      <div class="meta">新建 <code>BKCSandboxAgentInfer.sys.mjs</code>（可注入后端 + kill-switch 联停）、
+      <code>BKCSandboxAgentBiDi.sys.mjs</code>（BiDi 最小子集 + a11y 快照王牌）。真 wasm 模型性能未验证，按止损线不投入。</div>
+    </div>
+    <div class="p-tag" style="color:var(--ink2)">底座 ✅</div>
+    <div class="p-body"><b>Agent 控制面（无障碍大模型接管）</b>　<span class="pill ok">49 PASS</span>
+      <div class="meta">单次令牌 + capabilities + 独占租约 + <code>agent.*</code> 审计 + kill-switch；JSON-RPC over loopback；
+      全局单调 ref / E_STALE_REF。生产 a11y 后端代码就位，真浏览器 e2e 需目标图形栈环境（本 VM 限制见 §5.17）。</div>
+    </div>
+  </div>
+</div>
+
+<h2>四、前后对比实测<span class="en">Measured before / after</span></h2>
+<div class="split">
+  <div class="card">
+    <table>
+      <thead><tr><th>加强流通道基准</th><th>旧路</th><th>新路</th></tr></thead>
+      <tbody>
+        <tr><td>512KB 文件</td><td class="dim">stdin+b64 ~0.1s</td><td><b>~0.05s</b> ✓sha</td></tr>
+        <tr><td>2MB 文件</td><td class="dim"><span style="color:var(--up)">拒绝（1MB 硬限）</span></td><td><b>~0.07s</b> ✓sha</td></tr>
+        <tr><td>468KB 网络下载</td><td class="dim">guest TCP ~2.4s / 峰值 240MB+</td><td>宿主下载 ~2.3s / ✓sha/门控</td></tr>
+        <tr><td>64KB 图像帧</td><td class="dim">stdin+b64 ~2.8s</td><td>shm ~3.1s（零拷贝·5 项像素一致）</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>结论：</b>最大改善在<b>能力边界</b>（1MB 硬限 → 配额制 16MB/文件·64MB/会话）；时延在真实网络场景两路相当（RTT 主导），修正了"guest TCP 慢"的旧预期。</div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>影像通道基准</th><th>旧路 / 对照</th><th>新路</th></tr></thead>
+      <tbody>
+        <tr><td>7.9MB 传输</td><td class="dim">guest wget 0.97s</td><td>宿主下载 <b>0.88s</b> ✓sha</td></tr>
+        <tr><td>处理栈承载力</td><td class="dim">guest 装 ffmpeg 112.8MiB → <span style="color:var(--up)">击杀/超时</span></td><td>宿主解码 300 帧 <b>190ms</b></td></tr>
+        <tr><td>端到端互操作</td><td class="dim">—</td><td>关键帧→shm→guest 判定 10.47s ✓</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>结论：</b>影像"完整流进 guest"是反目标（guest 连处理栈都装不进配额）；唯一可落地路径是<b>宿主解码/提取、guest 轻判定</b>，实测端到端成立。</div>
+  </div>
+</div>
+
+<h2>五、验收索引<span class="en">Acceptance index</span></h2>
+<div class="card">
+<table>
+  <thead><tr><th style="width:22%">回归脚本（xpcshell）</th><th style="width:12%">结果</th><th>覆盖范围</th></tr></thead>
+  <tbody>
+    <tr><td><code>agent-plane-test.js</code></td><td><span class="tag t-lead">49 PASS</span></td><td class="dim">令牌/租约/scope/cap、快照/动作/eval、kill-switch、审计 11 类</td></tr>
+    <tr><td><code>agent-snapshot-test.js</code></td><td><span class="tag t-lead">31 PASS</span></td><td class="dim">压缩率/文本上卷/交互召回、增量、恢复句柄撞号消歧与失败拒绝</td></tr>
+    <tr><td><code>agent-tools-test.js</code></td><td><span class="tag t-lead">36 PASS</span></td><td class="dim">内容工具越权/路径穿越、WebMCP 优先轨+降级闭环、scope 越界</td></tr>
+    <tr><td><code>agent-p2-test.js</code></td><td><span class="tag t-lead">51 PASS</span></td><td class="dim">推理后端/会话治理/kill-switch 联停；BiDi 快照→动作闭环+CDP 拒绝</td></tr>
+    <tr><td colspan="2"><b>合计 167 PASS / 0 FAIL</b></td><td class="dim">四套全程复跑稳定；脚本位于 <code>/tmp/unk-test/</code>，模块位于 <code>toolkit/components/bkc-sandbox/</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>六、红线与止损边界<span class="en">Guardrails & stop-loss</span></h2>
+<div class="redline">
+  <div class="r"><b>✕ 不自建 CDP 兼容层</b>移动靶、第三方受限、生态已有 Playwright/Puppeteer；<code>cdp.*</code> 命令显式拒绝。</div>
+  <div class="r"><b>✕ 不追 Prompt API</b>非上游、单厂商绑定、硬件门槛 22GB/16GB/4GB VRAM、四家对手方反对标准化。</div>
+  <div class="r"><b>✕ 不以 BiDi 为主协议</b>Chrome 上只是 CDP 翻译层、性能损耗（7662ms vs 4505ms）、a11y 整类缺失。</div>
+</div>
+<div class="note" style="background:var(--accent-soft);border-color:var(--accent);color:#22408a;">
+  <b>止损如实说明：</b>P2 的 synthetic 后端是规则分类器，<b>不等于真模型</b>——真 wasm 模型的算子支持/性能仍是未知数，按止损线不投入，留作独立课题；BiDi 适配未接真客户端 socket、未做全协议，复用现有 loopback 传输，满足最小验证即停。生产 a11y 真浏览器 e2e 受本 VM 图形栈限制（§5.17），目标环境可直接跑 <code>browser_bkc_agent_*.js</code> 验收。
+</div>
+
+<h2>七、结论<span class="en">Bottom line</span></h2>
+<div class="concl">
+  对标路线 <span class="hi">P0（AX 压缩/恢复）→ P1（工具面 + WebMCP）→ P2（端侧推理 + BiDi）</span> 全部落地并验证，八项验收点全绿，
+  167 项回归零失败。战略上守住"<b>放大不对称优势</b>"：把内生控制面、沙箱隔离、统一治理产品化，补齐站点工具短板，
+  在没有生态位的地方（自建 CDP、追 Prompt API）坚决不投入。<b>下一步建议</b>：真 wasm 模型 guest 推理作为独立课题单独立项评估；
+  生产 a11y 后端到目标环境完成真机 e2e 收尾。
+</div>
+
+<footer>
+  数据来源：unkernel-复用评估报告 §5.11–5.21 · BKC-内核能力对标Chromium研究方向 §1–5 · BKC-SANDBOX-INTERFACES §12.1–12.12 ｜
+  所有数字均可追溯至对应章节引用与 <code>/tmp/unk-test/</code> 回归日志。
+</footer>
+
+</div>
+</body>
+</html>
