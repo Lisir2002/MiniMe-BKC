@@ -1,0 +1,12 @@
+# 正式版签名密钥配置（含密码）——绝不入库
+local.properties
+*.jks
+*.keystore
+
+# 构建产物
+app/build/
+build/
+.gradle/
+
+# 说明：kernel/libxul.so.xz 与 SHA256SUMS 是发布产物，需入库并作为 release asset 分发，
+# 因此不在此忽略。

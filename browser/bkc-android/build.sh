@@ -9,8 +9,15 @@
 #
 # 用法：
 #   ./build.sh debug        # 构建 debug APK
-#   ./build.sh release      # 构建 release APK（未签名）
+#   ./build.sh release      # 构建 release APK（R8 混淆；未配置密钥则未签名）
 #   ./build.sh check        # 仅做 Gradle 配置校验，不产出 APK
+#
+# 正式版签名（0.0.1-rc1）：在本脚本同目录的 local.properties 注入：
+#   bkc.release.keystore=/abs/path/to/bkc-release.jks
+#   bkc.release.storePassword=<store password>
+#   bkc.release.keyAlias=<alias>
+#   bkc.release.keyPassword=<key password>
+# 也可用 -Pbkc.release.*=... 命令行传入。未注入时 release 走未签名构建。
 
 set -euo pipefail
 
@@ -48,6 +55,13 @@ fi
 GRADLE="./gradlew"
 chmod +x "$GRADLE"
 
+# --- 签名状态提示 ---
+if grep -q '^bkc.release.keystore=' local.properties 2>/dev/null; then
+  echo "[信息] 检测到正式版签名密钥配置，release 构建将签名。"
+else
+  echo "[提示] 未配置正式版签名密钥；release 构建产出未签名 APK。"
+fi
+
 case "$MODE" in
   check)
     echo "[信息] Gradle 配置校验..."
@@ -59,9 +73,12 @@ case "$MODE" in
     echo "[完成] APK: app/build/outputs/apk/debug/app-debug.apk"
     ;;
   release)
-    echo "[信息] 构建 release APK（未签名）..."
+    echo "[信息] 构建 release APK（R8 混淆压缩）..."
     "$GRADLE" --no-daemon :app:assembleRelease
-    echo "[完成] APK: app/build/outputs/apk/release/app-release-unsigned.apk"
+    echo "[完成] APK:"
+    echo "        签名版: app/build/outputs/apk/release/app-release.apk"
+    echo "        未签名: app/build/outputs/apk/release/app-release-unsigned.apk"
+    echo "        R8 映射: app/build/outputs/mapping/release/mapping.txt"
     ;;
   *)
     echo "用法: $0 {debug|release|check}"
