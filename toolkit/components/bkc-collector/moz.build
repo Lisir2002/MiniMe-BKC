@@ -1,0 +1,53 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+with Files("**"):
+    BUG_COMPONENT = ("BKC", "Collector")
+
+XPIDL_SOURCES += [
+    "nsIBKCCollector.idl",
+]
+
+XPIDL_MODULE = "bkc_collector"
+
+EXPORTS.mozilla += [
+    "BKCCollector.h",
+]
+
+UNIFIED_SOURCES += [
+    "BKCCollector.cpp",
+]
+
+LOCAL_INCLUDES += [
+    "/netwerk/base",
+    "/netwerk/protocol/http",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
+
+# P2：content 进程 JSActor + 纯算法模块（moz-src:/// scheme）。
+MOZ_SRC_FILES += [
+    "content/BKCAdShield.sys.mjs",
+    "content/BKCAdShieldBridge.sys.mjs",
+    "content/BKCAdShieldChild.sys.mjs",
+    "content/BKCAdShieldParent.sys.mjs",
+    "content/BKCDirectLink.sys.mjs",
+    "content/BKCDirectLinkBridge.sys.mjs",
+    "content/BKCDirectLinkChild.sys.mjs",
+    "content/BKCDirectLinkParent.sys.mjs",
+    "content/BKCDOMEvent.sys.mjs",
+    "content/BKCDOMEventBridge.sys.mjs",
+    "content/BKCDOMEventChild.sys.mjs",
+    "content/BKCDOMEventParent.sys.mjs",
+    "content/BKCSearchPaginator.sys.mjs",
+    "content/BKCSearchPaginatorBridge.sys.mjs",
+    "content/BKCVirtualList.sys.mjs",
+    "content/BKCVirtualListBridge.sys.mjs",
+    "content/BKCVirtualListChild.sys.mjs",
+    "content/BKCVirtualListParent.sys.mjs",
+]
+
+FINAL_LIBRARY = "xul"

@@ -1,0 +1,167 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this file,
+ * You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#include "nsISupports.idl"
+
+/**
+ * BKC 旁路智能采集器的外部控制接口。
+ *
+ * 设计原则（见架构文档 §2）：
+ *  - 默认休眠：未激活时不挂任何观察者、零开销。
+ *  - 隐性激活：activate/deactivate 由外部控制面调用，页面侧不可观测。
+ *  - 输入输出分离：采集对页面隐性，快照导出对我们显性。
+ *
+ * 最小闭环 P0 覆盖：激活/停用 + L1 被动网络观察 + 快照导出。
+ * 行为拟人引擎与数据化展开控制器为 P1，接口已预留。
+ */
+[scriptable, uuid(8bcffc99-77b2-4d5b-ae19-1622eba1571c)]
+interface nsIBKCCollector : nsISupports
+{
+    /**
+     * 隐性激活采集器。激活后开始挂载 L1 网络观察者并采集。
+     * 重复激活是幂等的（不会重复挂载观察者）。
+     */
+    void activate();
+
+    /**
+     * 停用采集器：卸下观察者、聚合数据、导出快照，回到零开销休眠态。
+     * @param aOutputPath 快照 JSON 落盘的完整路径；为空则写默认路径
+     *                    （profile 目录下的 bkc-snapshot.json）。
+     */
+    void deactivate(in ACString aOutputPath);
+
+    /**
+     * 当前是否处于激活态。
+     */
+    readonly attribute boolean active;
+
+    /**
+     * 已捕获的请求数量（调试/状态查询用）。
+     */
+    readonly attribute unsigned long capturedCount;
+
+    /**
+     * 立即导出当前快照到指定路径（不改变激活状态）。
+     * @param aOutputPath 落盘路径；为空则写默认路径。
+     */
+    void exportSnapshot(in ACString aOutputPath);
+
+    /* ---------- 行为拟人引擎参数（P1）---------- */
+
+    /** 拟人化请求间隔的最小/最大毫秒（在该区间内按泊松分布采样）。 */
+    void setHumanizerInterval(in unsigned long aMinMs, in unsigned long aMaxMs);
+
+    /** 每分钟请求速率上限。 */
+    void setHumanizerRateLimit(in unsigned long aPerMinute);
+
+    /** 随机扰动幅度（百分比）。 */
+    void setHumanizerJitter(in unsigned long aPercent);
+
+    /** 设置虚拟列表行高（像素），用于数据化滚动识别，0 表示自动探测。 */
+    void setVirtualListRowHeight(in unsigned long aHeightPx);
+
+    /** 触发一次数据化展开（虚拟列表载荷收集）；返回识别到的条目数估计值。 */
+    unsigned long expandVirtualLists();
+
+    /* ---------- L3 接口回放（P2，架构 §5.3 / §6.3）---------- */
+
+    /**
+     * 从已捕获的请求中识别分页端点，递增参数主动回放，拿原始响应体。
+     * 回放带拟人化节流（复用 BKCHumanizer），且对页面不可观测——
+     * 由内核用 systemPrincipal 发请求，不经过页面 JS、不注入脚本。
+     *
+     * @param aMaxPages 每个端点最多回放的页数（防止无限请求）。
+     * @return 实际完成的回放请求数。
+     */
+    unsigned long replayPaginatedApis(in unsigned long aMaxPages);
+
+    /**
+     * 查询最近一次回放产生的接口清单条目数（调试/状态用）。
+     */
+    readonly attribute unsigned long replayedApiCount;
+
+    /* ---------- 行为路径图（P2，架构 §7）---------- */
+
+    /**
+     * 基于已捕获请求的类型/referrer/时序窗口，构建「触发源 → 接口序列」
+     * 因果图。全程走浏览器自身数据通路，页面 JS 不可观测。
+     * @return 构建出的行为节点数。
+     */
+    unsigned long buildBehaviorGraph();
+
+    /**
+     * 查询最近一次构建的行为节点数（调试/状态用）。
+     */
+    readonly attribute unsigned long behaviorGraphCount;
+
+    /* ---------- DOM 虚拟列表展开结果（P2，架构 §6）---------- */
+
+    /**
+     * 接收 content 进程 JSActor 采集到的虚拟列表展开结果（JSON 字符串）。
+     * 由 JS 桥接层在 actor.sendQuery 返回后调用，C++ 侧不直接处理异步。
+     * 结果存入当前任务上下文，随快照导出。
+     * @param aResultJSON JSActor 返回的 { ok, lists:[...] } 序列化为 JSON 的字符串。
+     */
+    void ingestVirtualListDOM(in AUTF8String aResultJSON);
+
+    /**
+     * 查询已接收的 DOM 虚拟列表数量。
+     */
+    readonly attribute unsigned long domVirtualListCount;
+
+    /* ---------- 行为图增强：DOM 交互事件（P2，架构 §7）---------- */
+
+    /**
+     * 接收 content 进程 JSActor 采集到的真实 DOM 交互事件（JSON 字符串）。
+     * 格式为 { ok, events:[{ type, timestampMs, tag, id, cls, aria, name,
+     *                        label, valueLen, count }] }。
+     * timestampMs 已对齐 Unix epoch，与网络请求同基准，供行为图因果归因。
+     * 只含交互骨架元数据，不含任何输入值内容（隐私红线）。
+     */
+    void ingestDOMEvents(in AUTF8String aEventsJSON);
+
+    /**
+     * 查询已接收的 DOM 事件数量。
+     */
+    readonly attribute unsigned long domEventCount;
+
+    /* ---------- 原始直链还原（v7，架构 §5.4）---------- */
+
+    /**
+     * 接收 content 进程 JSActor 从搜索结果 DOM 属性（mu/data-url/data-href
+     * 等）提取出的「原始落地直链」JSON，随快照导出。搜索引擎普遍把真实
+     * 落地 URL 放在 DOM 属性里，而 <a href> 是跳转中转链接；从属性读取
+     * 直链零网络请求、页面完全不可观测。
+     * 格式：{ ok, source, links:[{ title, directUrl, sourceUrl, host, rank }] }
+     */
+    void ingestDirectLinks(in AUTF8String aLinksJSON);
+
+    /**
+     * 内核网络栈重定向跟随兜底：对给定的（中转）URL 列表，用 systemPrincipal
+     * 原生发起请求并跟随 3xx 重定向，取最终 URI 作为原始直链。
+     * 不注入页面脚本、不改 DOM、页面 JS 不可观测（架构 §2 红线）。
+     * @param aURLsJSON URL 字符串的 JSON 数组，如 ["http://...", "..."]。
+     * @return 还原结果 JSON（直接写入 internal 并返回），形如
+     *   { resolved:[{ inputUrl, directUrl, status, hops }] }。
+     */
+    AUTF8String resolveRedirects(in AUTF8String aURLsJSON);
+
+    /**
+     * 查询已接收的原始直链数量。
+     */
+    readonly attribute unsigned long directLinkCount;
+
+    /**
+     * 接收广告净化（AdShield）扫描报告 JSON，随快照导出（v8 架构 §5.6）。
+     * 语境错位判定：成人/赌博类内容信号 + 非此类宿主 + 插桩结构证据，
+     * 三链交叉才查杀；词库本地运行，不上传任何页面数据。
+     * 格式：{ ok, hostCategory, summary:{kill,flag,clean,skip}, results:[...] }
+     */
+    void ingestAdShield(in AUTF8String aReportJSON);
+
+    /**
+     * 查询已接收的广告查杀数量（verdict=kill 判定数）。
+     */
+    readonly attribute unsigned long adShieldKillCount;
+};
