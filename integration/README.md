@@ -1,16 +1,19 @@
-# 内核接入点（Overlay 集成清单）
+# 内核接入点（增量清单）
 
-本仓库是 **Gecko 内核的增量覆盖层（overlay）**，不是完整源码树。把本仓库叠加到
-mozilla-central 对应版本上，才构成完整的 MiniMe-BKC 浏览器内核。
+本仓库是**完整的 Gecko 源码树**（163.0a1），BKC 增量已就地落在树内。本目录记录"我们改了什么"，
+用于上游升级时快速重新叠加，以及评审时核对边界。
 
-## 一键应用
+## 增量边界
+
+完整内核 = mozilla-central@7281ddf5b237 全量源码 + 本项目的二开增量（2 个组件目录 + 3 处追加式接入点 + 项目层文档/测试）。
+
+## 升级上游时重新叠加
 
 ```bash
-# 1. 准备底本（见 ../BASE.md）
-# 2. 叠加增量
+# 在新底本上应用增量（幂等）
 ./scripts/apply-overlay.sh /path/to/mozilla-central
 
-# 3. 构建
+# 构建
 cd /path/to/mozilla-central && ./mach build
 ```
 
@@ -31,11 +34,10 @@ cd /path/to/mozilla-central && ./mach build
 | `toolkit/components/bkc-sandbox/` | 13 个 `.sys.mjs` 模块 + 7 个 guest 脚本 + vendor 微内核 + 设计文档 |
 | `toolkit/components/bkc-collector/` | 24 个文件：`BKCCollector.cpp/.h`、`nsIBKCCollector.idl`、`components.conf`、`content/`、`README.md` |
 
-## 为什么需要 overlay 而不是直接放进仓库
+## 仓库为何只排除 .hg 与 obj-*
 
-见 [`../BASE.md`](../BASE.md) §2：完整 mozilla-central 为 25 GB / 158 万文件，其中
-.hg 历史 9.8 GB、构建产物 11 GB，超出 GitHub 单仓库与单次推送的实际承载能力；
-且 Gecko 上游本身公开可获取，复制全树无增量价值。
+源码树已完整入库。排除的只有**可再生数据**：`.hg` 版本历史（9.8 GB）与 `obj-*/` 构建产物（11 GB）。
+源码本身（5.1 GB / 49.4 万文件）一个不缺，`./mach build` 可直接构建。详见 [`../BASE.md`](../BASE.md) §2。
 
 ## 版本兼容
 
