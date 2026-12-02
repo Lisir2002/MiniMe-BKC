@@ -1,5 +1,6 @@
 // Host 级会话验证：diagnostics.dns 采集 + 带网络任务的诊断归因
-const MC = "/workspace/mozilla-central";
+// 源码根：优先环境变量 BKC_SRC，回退到本仓库路径（可移植，勿写死开发机路径）
+const MC = (() => { try { const v = Services.env.get("BKC_SRC"); if (v) return v; } catch (_) {} return "/workspace/MiniMe-BKC"; })();
 const res = Services.io.getProtocolHandler("resource")
   .QueryInterface(Ci.nsIResProtocolHandler);
 res.setSubstitution("bkc-sdk",

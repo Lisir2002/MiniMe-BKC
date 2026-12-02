@@ -31,13 +31,19 @@ python3 -m http.server 8899 --bind 127.0.0.1 --directory /tmp/bkc-content-serve
 
 ## 运行方式
 
+源码根通过环境变量 `BKC_SRC` 指定（缺省回退到本仓库路径 `/workspace/MiniMe-BKC`），
+因此测试脚本不绑定任何特定开发机路径。`BIN` 指向本次构建的 objdir：
+
 ```bash
-BIN=/workspace/mozilla-central/obj-x86_64-pc-linux-gnu/dist/bin
-LD_LIBRARY_PATH=$BIN $BIN/xpcshell tests/<suite>.js > /tmp/<suite>.log 2>&1
+BKC_SRC=/workspace/MiniMe-BKC
+BIN=/workspace/MiniMe-BKC/obj-x86_64-pc-linux-gnu/dist/bin
+LD_LIBRARY_PATH=$BIN BKC_SRC=$BKC_SRC $BIN/xpcshell tests/<suite>.js > /tmp/<suite>.log 2>&1
 grep -c "\[PASS\]" /tmp/<suite>.log
 ```
 
-内核 e2e 套件（`audio` / `content` / `dns` / `port`）会真实启动 unkernel，单套约 1–3 分钟，建议后台运行。
+`content-channel-test.js` 的 URL 源用例需要本地 HTTP 服务（见前置条件第 4 点），
+其余套件自包含。内核 e2e 套件（`audio` / `content` / `dns` / `port`）会真实启动
+unkernel，单套约 1–3 分钟，建议后台运行。
 
 ## 浏览器端（目标环境）
 

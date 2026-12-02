@@ -5,7 +5,8 @@
 //   3. 审计链：port.bound / port.conn / port.released 全留痕
 //   4. diagnostics.ports 如实上报
 
-const MC = "/workspace/mozilla-central";
+// 源码根：优先环境变量 BKC_SRC，回退到本仓库路径（可移植，勿写死开发机路径）
+const MC = (() => { try { const v = Services.env.get("BKC_SRC"); if (v) return v; } catch (_) {} return "/workspace/MiniMe-BKC"; })();
 // 套件自洽：显式开启 BKC 沙箱（否则 createKernel 直接被 pref 拒绝）
 Services.prefs.setBoolPref("bkc.sandbox.enabled", true);
 const res = Services.io.getProtocolHandler("resource")

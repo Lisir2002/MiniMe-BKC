@@ -1,7 +1,8 @@
 // 复跑 B6（guest TCP wget）与 B8（imageJudge）失败项，带完整诊断
 "use strict";
 const out = (typeof dump === "function") ? dump : s => print(s);
-const MC = "/workspace/mozilla-central";
+// 源码根：优先环境变量 BKC_SRC，回退到本仓库路径（可移植，勿写死开发机路径）
+const MC = (() => { try { const v = Services.env.get("BKC_SRC"); if (v) return v; } catch (_) {} return "/workspace/MiniMe-BKC"; })();
 const res = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
 res.setSubstitution("bkc-sdk", Services.io.newURI("file://" + MC + "/toolkit/components/bkc-sandbox/vendor/unkernel/dist/"));
 const { createBKCSandboxSession } = ChromeUtils.importESModule("moz-src:///toolkit/components/bkc-sandbox/BKCSandboxHost.sys.mjs");

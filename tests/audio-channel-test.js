@@ -2,7 +2,8 @@
 // 预处理/manifest 校验）+ e2e（合成 PCM→guest od+awk 统计 = 宿主复算、
 // 事件环、样本池、审计留证）。
 let done = false;
-const MC = "/workspace/mozilla-central";
+// 源码根：优先环境变量 BKC_SRC，回退到本仓库路径（可移植，勿写死开发机路径）
+const MC = (() => { try { const v = Services.env.get("BKC_SRC"); if (v) return v; } catch (_) {} return "/workspace/MiniMe-BKC"; })();
 
 const res = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
 res.setSubstitution("bkc-sdk", Services.io.newURI("file://" + MC + "/toolkit/components/bkc-sandbox/vendor/unkernel/dist/"));

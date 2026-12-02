@@ -26,7 +26,10 @@ MOZ_SRC_FILES += [
 # 核外脚本（guest 侧真实脚本文件，经 manifest stdin/argv 无感执行）
 MOZ_SRC_FILES += [
     "scripts/adshield-judge.sh",
+    "scripts/audio-prep.sh",
+    "scripts/audio-stats.sh",
     "scripts/collect-extract.py",
+    "scripts/event-stats.sh",
     "scripts/image-stats.sh",
     "scripts/py-collector-bootstrap.sh",
 ]

@@ -1,7 +1,8 @@
 // 验证 stdin+base64 通道的字节保真性
 "use strict";
 const out = (typeof dump === "function") ? dump : s => print(s);
-const MC = "/workspace/mozilla-central";
+// 源码根：优先环境变量 BKC_SRC，回退到本仓库路径（可移植，勿写死开发机路径）
+const MC = (() => { try { const v = Services.env.get("BKC_SRC"); if (v) return v; } catch (_) {} return "/workspace/MiniMe-BKC"; })();
 Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler)
   .setSubstitution("bkc-sdk", Services.io.newURI("file://" + MC + "/toolkit/components/bkc-sandbox/vendor/unkernel/dist/"));
 const { createBKCSandboxSession } = ChromeUtils.importESModule("moz-src:///toolkit/components/bkc-sandbox/BKCSandboxHost.sys.mjs");

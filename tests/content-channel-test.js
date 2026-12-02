@@ -1,7 +1,8 @@
 // 加强流通道端到端回归（xpcshell dev）：文件通道（bytes/url/sha/配额/门控）
 // + 图像通道（synthetic 帧源→shm→guest od+awk 统计）+ 诊断与探测。
 let done = false;
-const MC = "/workspace/mozilla-central";
+// 源码根：优先环境变量 BKC_SRC，回退到本仓库路径（可移植，勿写死开发机路径）
+const MC = (() => { try { const v = Services.env.get("BKC_SRC"); if (v) return v; } catch (_) {} return "/workspace/MiniMe-BKC"; })();
 const HTTP_SHA = "afef16e009bcd537dcc84a5995ca3e05b1c0ef3b3379012589f1362ab2025a8d";
 
 const res = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
