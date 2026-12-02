@@ -9,9 +9,9 @@
  *
  * 目标：让一个现成 BiDi 客户端能连到我们的 Agent plane，尤其拿到
  * **a11y 快照**——这块恰好是 Chrome BiDi（chromium-bidi 翻译层）不支持、
- * 而我们原生就有的反向输出能力 [报告 §R5]。
+ * 而我们原生就有的反向输出能力。
  *
- * 止损线（写死在报告 §R5）：
+ * 止损线：
  *   - 只做最小子集，不做全协议；**不做 CDP 兼容层**（红线）。
  *   - 传输仍复用我们的行分隔 JSON-RPC over loopback TCP（serveAgentPlane），
  *     BiDi 只作为"命令/事件语义"适配，不另起 WebSocket 传输栈。

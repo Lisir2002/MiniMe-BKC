@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 搜索引擎全分页采集内核驱动（v8，架构 §5.5）。
+ * BKC 搜索引擎全分页采集内核驱动（v8）。
  *
  * 把两次实战中「核外 curl 抓取」的部分内化为内核原生能力：
  *  - 用 systemPrincipal + 内核 network stack 发请求（页面 JS 不可观测、不注入脚本）；

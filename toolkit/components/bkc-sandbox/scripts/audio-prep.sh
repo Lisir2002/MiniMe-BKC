@@ -1,4 +1,4 @@
-# audio-prep.sh — guest 侧样本池离线预处理（音频通道 B，设计稿 §4）
+# audio-prep.sh — guest 侧样本池离线预处理（音频通道 B）
 # 输入：/mnt/… 样本池挂载（宿主 MemoryFs 写入的 PCM16 交错小端）
 #       argv: $1=sampleRate $2=channels $3=guestPath $4..=文件名列表
 # 输出：每文件一行 JSON（rms/peak/silenceHead/silenceTail/gain——增益表 +

@@ -7,7 +7,7 @@
 /**
  * BKC 旁路智能采集器的外部控制接口。
  *
- * 设计原则（见架构文档 §2）：
+ * 设计原则：
  *  - 默认休眠：未激活时不挂任何观察者、零开销。
  *  - 隐性激活：activate/deactivate 由外部控制面调用，页面侧不可观测。
  *  - 输入输出分离：采集对页面隐性，快照导出对我们显性。
@@ -64,7 +64,7 @@ interface nsIBKCCollector : nsISupports
     /** 触发一次数据化展开（虚拟列表载荷收集）；返回识别到的条目数估计值。 */
     unsigned long expandVirtualLists();
 
-    /* ---------- L3 接口回放（P2，架构 §5.3 / §6.3）---------- */
+    /* ---------- L3 接口回放（P2）---------- */
 
     /**
      * 从已捕获的请求中识别分页端点，递增参数主动回放，拿原始响应体。
@@ -81,7 +81,7 @@ interface nsIBKCCollector : nsISupports
      */
     readonly attribute unsigned long replayedApiCount;
 
-    /* ---------- 行为路径图（P2，架构 §7）---------- */
+    /* ---------- 行为路径图（P2）---------- */
 
     /**
      * 基于已捕获请求的类型/referrer/时序窗口，构建「触发源 → 接口序列」
@@ -95,7 +95,7 @@ interface nsIBKCCollector : nsISupports
      */
     readonly attribute unsigned long behaviorGraphCount;
 
-    /* ---------- DOM 虚拟列表展开结果（P2，架构 §6）---------- */
+    /* ---------- DOM 虚拟列表展开结果（P2）---------- */
 
     /**
      * 接收 content 进程 JSActor 采集到的虚拟列表展开结果（JSON 字符串）。
@@ -110,7 +110,7 @@ interface nsIBKCCollector : nsISupports
      */
     readonly attribute unsigned long domVirtualListCount;
 
-    /* ---------- 行为图增强：DOM 交互事件（P2，架构 §7）---------- */
+    /* ---------- 行为图增强：DOM 交互事件（P2）---------- */
 
     /**
      * 接收 content 进程 JSActor 采集到的真实 DOM 交互事件（JSON 字符串）。
@@ -126,7 +126,7 @@ interface nsIBKCCollector : nsISupports
      */
     readonly attribute unsigned long domEventCount;
 
-    /* ---------- 原始直链还原（v7，架构 §5.4）---------- */
+    /* ---------- 原始直链还原（v7）---------- */
 
     /**
      * 接收 content 进程 JSActor 从搜索结果 DOM 属性（mu/data-url/data-href
@@ -140,7 +140,7 @@ interface nsIBKCCollector : nsISupports
     /**
      * 内核网络栈重定向跟随兜底：对给定的（中转）URL 列表，用 systemPrincipal
      * 原生发起请求并跟随 3xx 重定向，取最终 URI 作为原始直链。
-     * 不注入页面脚本、不改 DOM、页面 JS 不可观测（架构 §2 红线）。
+     * 不注入页面脚本、不改 DOM、页面 JS 不可观测（页面不可观测红线）。
      * @param aURLsJSON URL 字符串的 JSON 数组，如 ["http://...", "..."]。
      * @return 还原结果 JSON（直接写入 internal 并返回），形如
      *   { resolved:[{ inputUrl, directUrl, status, hops }] }。
@@ -153,7 +153,7 @@ interface nsIBKCCollector : nsISupports
     readonly attribute unsigned long directLinkCount;
 
     /**
-     * 接收广告净化（AdShield）扫描报告 JSON，随快照导出（v8 架构 §5.6）。
+     * 接收广告净化（AdShield）扫描报告 JSON，随快照导出（v8）。
      * 语境错位判定：成人/赌博类内容信号 + 非此类宿主 + 插桩结构证据，
      * 三链交叉才查杀；词库本地运行，不上传任何页面数据。
      * 格式：{ ok, hostCategory, summary:{kill,flag,clean,skip}, results:[...] }

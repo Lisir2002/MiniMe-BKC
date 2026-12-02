@@ -11,7 +11,7 @@
  * 租约 / capability / 审计 / kill-switch 治理（对标 Google 把模型放在
  * 浏览器进程内、受 Chrome 策略管辖的路线差异点）。
  *
- * 止损线（写死在报告 §R4）：只做最小模型可行性验证——选一个小型结构化
+ * 止损线：只做最小模型可行性验证——选一个小型结构化
  * 抽取/分类模型，不投入大模型。**本模块的 inferBackend 是可注入接口**：
  *   - dev/test：synthetic 后端（纯 JS 规则分类器，xpcshell 可充分回归）
  *   - 目标环境：guestBackend（复用 BKCSandboxScripts.runCollectorExtract /

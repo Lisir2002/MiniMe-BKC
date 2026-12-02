@@ -3,13 +3,13 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC DOM 事件提取与缓冲（P2 行为图增强，架构 §7）。
+ * BKC DOM 事件提取与缓冲（P2 行为图增强）。
  *
  * 本模块是纯逻辑：只接受普通对象形式的"事件快照"，不引用任何 Gecko/页面
  * 全局，因此可在 Node 下独立单测。真正的 DOM 事件由 BKCDOMEventChild actor
  * 在 content 进程特权沙箱中采集后，转成快照对象喂给这里。
  *
- * 隐私红线（架构 §8.4）：
+ * 隐私红线（反爬能力边界）：
  *  - 只采集交互"骨架"：事件类型、目标标签/id/class/aria-label、字段名；
  *  - input/change 只记录字段长度与类型标记，绝不记录输入值内容；
  *  - 文本统一截断，控制快照体积并降低敏感信息泄漏面。

@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC DOM 事件 JSWindowActor（父进程侧，架构 §7）。
+ * BKC DOM 事件 JSWindowActor（父进程侧）。
  *
  * 提供 start / stop / drain 三个查询，供桥接层在采集任务生命周期内驱动
  * content 进程 actor。所有通信走 Gecko 内置 actor 通路，页面不可观测。

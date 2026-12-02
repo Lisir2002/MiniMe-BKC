@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 虚拟列表识别 / 数据化展开核心算法（架构 §6，P2）。
+ * BKC 虚拟列表识别 / 数据化展开核心算法（P2）。
  *
  * 设计要点：
  *  - 全程从 layout 树读几何（scrollHeight / clientHeight / getBoundingClientRect），

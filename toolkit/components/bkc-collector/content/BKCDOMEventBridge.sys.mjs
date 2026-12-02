@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC DOM 事件桥接层：连接 content 进程 JSActor 与 C++ 采集器（架构 §7）。
+ * BKC DOM 事件桥接层：连接 content 进程 JSActor 与 C++ 采集器。
  *
  * 调用链（隐性激活，页面不可观测）：
  *   控制面 → startEventCapture(bc)  → actor handleEvent 缓冲真实交互

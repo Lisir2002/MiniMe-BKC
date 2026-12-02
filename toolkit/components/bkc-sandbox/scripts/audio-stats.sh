@@ -1,4 +1,4 @@
-# audio-stats.sh — guest 侧连续流 PCM 统计判定器（音频通道 A，设计稿 §3）
+# audio-stats.sh — guest 侧连续流 PCM 统计判定器（音频通道 A）
 # 输入：/dev/shm/bkc-audio（宿主经 kwshm 写入：元数据区 4096B + 数据区）
 #       argv: $1=sampleRate $2=channels $3=frameSamples $4=retained $5=windowFrames
 # 输出：单行 JSON（rms/peak/zeroCrossRate/silenceRatio/dcOffset——响度统计、

@@ -10,7 +10,7 @@
  *     → BKCVirtualListParent.collect() → actor.sendQuery(content)
  *     → content 进程读 layout 树 + L1 跳索引展开
  *     → collector.ingestVirtualListDOM(JSON.stringify(result))
- *     → 随快照导出（架构 §6 / §7）。
+ *     → 随快照导出。
  */
 
 /**

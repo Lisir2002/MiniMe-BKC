@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 原始直链 JSWindowActor（父进程侧，v7 架构 §5.4）。
+ * BKC 原始直链 JSWindowActor（父进程侧，v7）。
  * 对指定 browsingContext 发起"提取原始直链"查询，结果供 C++ 采集器聚合。
  */
 

@@ -6,7 +6,7 @@
  * BKC 虚拟列表 JSWindowActor（content 进程侧）。
  *
  * 运行在 content 进程特权沙箱：读取页面 layout 树（DOM 几何），
- * 不注入页面脚本、不改 DOM 结构，符合「页面不可观测」红线（架构 §2）。
+ * 不注入页面脚本、不改 DOM 结构，符合「页面不可观测」红线。
  * JSActor 由 Gecko 内置的 WindowGlobal actor 机制承载，页面 JS 无法枚举或访问它。
  */
 

@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 广告净化 JSWindowActor（父进程侧，v8 架构 §5.6）。
+ * BKC 广告净化 JSWindowActor（父进程侧，v8）。
  * 对指定 browsingContext 发起广告净化扫描查询。
  */
 

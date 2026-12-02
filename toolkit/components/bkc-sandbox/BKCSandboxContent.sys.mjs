@@ -5,7 +5,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 /**
- * BKCSandboxContent — 加强流通道内容流中枢（设计稿 §2-§5）。
+ * BKCSandboxContent — 加强流通道内容流中枢。
  *
  * 定位：内容形状感知的调度/计量/观测层。承载升级不是策略旁路——
  * 一切通道仍过配额裁决 + 审计，生命周期随会话（Host.run 的 finally
@@ -20,7 +20,7 @@
  *   影像通道（P3）：本版本只做硬解配置态探测（probeMediaDecode），
  *     完整影像流进 guest 是反目标（单线程冻结内核，端口桥实证）。
  *
- * 配额模型（设计稿 §2.2）：按通道字节量计量，独立于 memoryLimitMB
+ * 配额模型：按通道字节量计量，独立于 memoryLimitMB
  * （大流缓冲顶穿 RSS 配额会把"加强"变"自爆"）。超限拒绝并留证，
  * 不静默截断。
  *
@@ -40,7 +40,7 @@ const DEFAULT_FILE_QUOTA_MB = 64;
 const MAX_FILE_QUOTA_MB = 256;
 const DEFAULT_SINGLE_FILE_MB = 16;
 const MAX_SINGLE_FILE_MB = 64;
-// 图像帧硬上限：≈1080p RGBA。超大图走分块（设计稿 §4）。
+// 图像帧硬上限：≈1080p RGBA。超大图走分块。
 const MAX_FRAME_BYTES = 4 * 1024 * 1024;
 
 function fileQuotaBytes() {
@@ -128,7 +128,7 @@ export function hostDownloadBytes(url) {
 let gMediaProbe = null;
 
 /**
- * 硬解配置态探测。设计稿 §2.3：配置 ≠ 能力——dev 上下文没有
+ * 硬解配置态探测。配置 ≠ 能力——dev 上下文没有
  * MediaCapabilities/解码器服务可真探，只如实上报 pref 配置态并显式
  * 标注 hwVerified:false；生产上下文以真解码探测为准（另案）。
  *
@@ -165,8 +165,8 @@ const gFrameSources = new Map();
 
 /**
  * 注册帧源：async/同步 (spec) => Uint8Array（RGBA，w*h*4 字节）。
- * 生产 imglib 源（imgITools 解码 → DrawTarget 取像素）需完整浏览器
- * 上下文，落地后在此注册（设计稿 §4.2，设计📌）。
+ * 内置 synthetic（确定性 ramp）与 raw（调用方直供字节）；其它帧源
+ * （如 imgITools 解码 → DrawTarget 取像素）经此注册即可接入。
  */
 export function registerFrameSource(name, fn) {
   gFrameSources.set(name, fn);
@@ -218,7 +218,7 @@ export function createContentBroker({ manifest, audit }) {
   const mounts = []; // { guestPath, memfs }
   const emit = (event, detail) => audit({ event, ...detail });
   let prepared = false;
-  // 音频通道族（设计稿 v2 §2：复用本中枢分类记账层，audio 为新增维度）
+  // 音频通道族（复用本中枢分类记账层，audio 为新增维度）
   const hasAudio = !!(manifest.audioJudge?.length || manifest.audioEvents ||
     manifest.audioSamples?.length);
   const audio = hasAudio

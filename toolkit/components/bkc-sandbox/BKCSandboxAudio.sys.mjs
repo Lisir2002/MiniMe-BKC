@@ -5,7 +5,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 /**
- * BKCSandboxAudio — 音频加强流通道（设计稿 v2 §2-§5，纯通道实现）。
+ * BKCSandboxAudio — 音频加强流通道（纯通道实现）。
  *
  * 定位：第四类载荷的通道族。与图像/影像/文件同源四原则，但音频是
  * "时间问题"（延迟/抖动/时序）且有"形状问题"（连续流 ≠ 事件脉冲），
@@ -21,7 +21,7 @@
  *      PCM 样本 → MemoryFs 挂载 → guest audio-prep.sh 出增益表/静音
  *      裁剪点 → 主路径加载（离线一次性计算，不占实时预算）。
  *
- * 红线（设计稿 §0.4/§10）：
+ * 红线：
  *   - 音频实时主路径不进 guest（解码/播放/混音/AEC 留内核）
  *   - 覆盖是设计行为：audio.frame-overwritten / audio.event-overwritten
  *     审计显式化，绝不静默换样本
@@ -32,7 +32,7 @@
  * computeEventStats / computeSamplePrep），guest 与宿主逐值比对。
  */
 
-// ---- 配额常量（设计稿 §2.2，pref 可调，硬上限封顶） ----------------------
+// ---- 配额常量（pref 可调，硬上限封顶） ----------------------
 
 export const AUDIO_RING_DATA_BYTES = 4 * 1024 * 1024; // A：数据区 ≤4MB
 export const AUDIO_EVENT_RING_BYTES = 1024 * 1024;    // C：事件环 ≤1MB
@@ -213,7 +213,7 @@ const gAudioSources = new Map();
 /**
  * 注册音频源：async/同步 (spec) => Uint8Array（PCM16 交错小端）。
  * 生产 capture/mic 源（captureStream/getUserMedia）需完整浏览器上下文，
- * 落地后在此注册（设计稿 §10.2，降级可见不静默）。
+ * 落地后在此注册（降级可见不静默）。
  */
 export function registerAudioSource(name, fn) {
   gAudioSources.set(name, fn);
@@ -535,8 +535,8 @@ export function normalizeAudioSpecs(raw) {
 // ---- 音频通道中枢 --------------------------------------------------------
 
 /**
- * 会话级音频通道中枢。由 BKCSandboxContent（内容流中枢）持有（设计稿
- * §2：复用分类记账层，audio 为新增维度）：
+ * 会话级音频通道中枢。由 BKCSandboxContent（内容流中枢）持有
+ * （复用分类记账层，audio 为新增维度）：
  *   prepare()      —— 源产出 PCM/样本裁决/事件规范化（同步；源可异步）
  *   getBootOptions —— shm 开关与样本池 mounts（chromeKernelFactory 消费）
  *   inject(vm)     —— PCM 环/事件环写 /dev/shm + 宿主复算事实（exec 前）
@@ -648,7 +648,7 @@ export function createAudioBroker({ manifest, audit }) {
 
     /**
      * 通道注入：PCM 环 / 事件环写 /dev/shm；同步产出宿主复算事实。
-     * 覆盖/超预算全部审计显式化（设计稿 §2.2：覆盖是设计行为）。
+     * 覆盖/超预算全部审计显式化（覆盖是设计行为）。
      */
     async inject(vm) {
       if (judges.length || eventsSpec) {
@@ -733,7 +733,7 @@ export function createAudioBroker({ manifest, audit }) {
         facts.events = { ...stats, windowMs: eventsSpec.windowMs,
           budget: eventsSpec.concurrencyBudget };
         if (stats.peakConcurrent > eventsSpec.concurrencyBudget) {
-          // 决策依据，不实际限流（触发调度/混音归 WebAudio，红线 §5.3）
+          // 决策依据，不实际限流（触发调度/混音归 WebAudio）
           state.throttled++;
           emit("audio.event-throttled", { name: eventsSpec.name,
             peakConcurrent: stats.peakConcurrent,
@@ -762,7 +762,7 @@ export function createAudioBroker({ manifest, audit }) {
         ringBytes: ringDataBytes(),
         sampleQuotaBytes: AUDIO_SAMPLE_QUOTA_BYTES,
         sampleMounts: mounts.map(m => m.guestPath),
-        // 采集源能力如实上报（设计稿 §2.3：dev 无真实采集源不静默）
+        // 采集源能力如实上报（dev 无真实采集源不静默）
         sources: ["synthetic", "raw"],
         sourcesNote: "capture/mic 需完整浏览器上下文（getUserMedia/captureStream），dev 阶段仅合成源",
       };

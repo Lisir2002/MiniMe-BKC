@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 广告净化 JSWindowActor（content 进程侧，v8 架构 §5.6）。
+ * BKC 广告净化 JSWindowActor（content 进程侧，v8）。
  *
  * 运行在 content 进程特权沙箱：扫描插桩式广告候选（块级 a>img / iframe），
  * 按语境错位矩阵判定；kill 判定在真实布局下隐藏 DOM（浏览模式用户功能），

@@ -1,4 +1,4 @@
-# image-stats.sh — guest 侧图像统计判定器（加强流通道图像通道，设计稿 §4.3）
+# image-stats.sh — guest 侧图像统计判定器（加强流通道图像通道）
 # 输入：/dev/shm/bkc-img（宿主经 kwshm 写入的 RGBA 字节流，w*h*4）
 #       argv: $1=width $2=height
 # 输出：单行 JSON（统计骨架；真实内容判定词表为后续扩展，本地红线不变）

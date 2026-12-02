@@ -196,7 +196,7 @@ async function main() {
   // E3 通道 A：环形覆盖。用 pref 把数据区缩到 256KB（容量=136 帧），写
   // 200 帧 → 覆盖 64 帧；同时验证 ringKB 可配置性与覆盖语义。大数据量
   // 直跑（默认 4MB 环 × 64KB 帧）会让 od/awk 逐字节数组顶穿配额/超时，
-  // 属已记录的工程边界（评估报告 §5.22）。
+  // 属已记录的工程边界。
   Services.prefs.setIntPref("bkc.sandbox.audio.ringKB", 256);
   r = await runAudioStats(session, { ...sineSpec, frames: 200,
     name: "aud-ovr" }, { name: "aud-ovr" });

@@ -21,7 +21,8 @@
  * context backend 可插拔（与 Content 帧源注册表同式）：
  *   synthetic（内置）——内存合成页面模型，快照/行动/eval 全闭环，
  *     generation 机制真实产生 stale-ref；协议回归用。
- *   生产 a11y/input 后端 📌 待完整浏览器上下文，就位后只替换注册项。
+ *   生产 a11y/input 后端（"dom"）由 BKCSandboxAgentA11y 实现并注册，
+ *   真机验收受完整浏览器上下文环境约束；切换只替换注册项。
  *
  * 本文件运行在 Gecko chrome 特权上下文，Services 走全局（与兄弟模块
  * 同约定）。
@@ -143,9 +144,9 @@ const gContextBackends = new Map();
 /**
  * 注册 context backend：
  *   snapshot(contextId) -> {url, title, generation, root(ref 树)}
- *   act(contextId, op, params) -> result（op 见设计稿 §4）
+ *   act(contextId, op, params) -> result
  *   eval?(contextId, expression) -> value
- * 生产 a11y 快照 / 输入合成后端 📌 待完整浏览器上下文（设计稿 §9）。
+ * 生产 a11y 快照 / 输入合成后端由 BKCSandboxAgentA11y 注册为 "dom"。
  */
 export function registerContextBackend(name, impl) {
   gContextBackends.set(name, impl);
@@ -309,7 +310,7 @@ registerContextBackend("synthetic", (() => {
       }
     },
     eval(contextId, expression) {
-      // 受限计算器：只放行数字四则运算（生产 eval 后端 📌）。
+      // 受限计算器：synthetic 后端只放行数字四则运算。
       if (!/^[\d\s+\-*/().]+$/.test(expression)) {
         throw rpcError("E_INVALID", "synthetic eval only allows arithmetic");
       }

@@ -17,7 +17,7 @@
  *                 优先于 a11y 快照-行动循环；调用失败显式 E_TOOL_FAILED，
  *                 由大脑回退 a11y（降级可见，不静默失败）。
  *
- * 设计红线（与 BKC-内核能力对标Chromium研究方向.md §R2/§R3 一致）：
+ * 设计红线：
  *   1. 内容能力默认不给（与 eval 同策略）——写入注册表不等于授予 capability
  *   2. WebMCP 工具按 context 绑定，scope 越界一律拒绝
  *   3. 工具失败可见：E_NO_TOOL / E_NO_CONTENT / E_TOOL_FAILED 全部透传审计

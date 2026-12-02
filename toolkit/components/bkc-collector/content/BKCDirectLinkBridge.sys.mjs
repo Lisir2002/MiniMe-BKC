@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 原始直链桥接层（v7 架构 §5.4）：连接 content 进程 JSActor 与 C++ 采集器。
+ * BKC 原始直链桥接层（v7）：连接 content 进程 JSActor 与 C++ 采集器。
  *
  * 调用链（隐性激活，页面不可观测）：
  *   控制面 → extractIntoCollector(browsingContext)

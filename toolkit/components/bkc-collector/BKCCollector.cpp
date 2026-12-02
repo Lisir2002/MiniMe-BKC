@@ -227,7 +227,7 @@ bool ExtractJSONInt(const nsCString& aObj, const char* aKey, int64_t& aOut) {
   return NS_SUCCEEDED(rv);
 }
 
-// 分页参数名表（架构 §5.3：page / offset / cursor 特征）。
+// 分页参数名表（page / offset / cursor 特征）。
 const char* const kPageParams[] = {"page", "p", "pn", "pageNum",
                                    "page_no", "pageNo"};
 const char* const kOffsetParams[] = {"offset", "start", "skip", "begin"};
@@ -452,7 +452,7 @@ uint32_t BKCCollector::EstimateVirtualListItems() {
 NS_IMETHODIMP BKCCollector::ExpandVirtualLists(uint32_t* aResult) {
   NS_ENSURE_ARG_POINTER(aResult);
   // L1 跳索引骨架：返回当前识别到的潜在数据载荷数。
-  // 真正的 DOM 层虚拟列表展开由后续 JS actor 实现（架构文档 §6）。
+  // 真正的 DOM 层虚拟列表展开由后续 JS actor 实现（由 JS actor 实现）。
   *aResult = EstimateVirtualListItems();
   return NS_OK;
 }
@@ -559,7 +559,7 @@ nsresult BKCCollector::PerformReplayRequest(const nsCString& aURI,
   NS_ENSURE_SUCCESS(rv, rv);
 
   // 用 systemPrincipal 主动发起，走浏览器原生网络栈：
-  // 不注入页面脚本、不改 DOM、页面 JS 完全不可观测（架构 §2 红线）。
+  // 不注入页面脚本、不改 DOM、页面 JS 完全不可观测（页面不可观测红线）。
   nsCOMPtr<nsIChannel> channel;
   rv = NS_NewChannel(getter_AddRefs(channel), uri,
                      nsContentUtils::GetSystemPrincipal(),
@@ -636,7 +636,7 @@ NS_IMETHODIMP BKCCollector::GetReplayedApiCount(uint32_t* aResult) {
   return NS_OK;
 }
 
-/* -------------------------- 行为路径图（P2，架构 §7）-------------------------- */
+/* -------------------------- 行为路径图（P2）-------------------------- */
 
 // static
 nsCString BKCCollector::InitiatorTypeToString(uint32_t aContentPolicyType) {
@@ -791,7 +791,7 @@ NS_IMETHODIMP BKCCollector::GetBehaviorGraphCount(uint32_t* aResult) {
   return NS_OK;
 }
 
-/* -------------------------- DOM 虚拟列表展开（P2，架构 §6）-------------------------- */
+/* -------------------------- DOM 虚拟列表展开（P2）-------------------------- */
 
 NS_IMETHODIMP BKCCollector::IngestVirtualListDOM(const nsACString& aResultJSON) {
   MutexAutoLock lock(mDataLock);
@@ -815,7 +815,7 @@ NS_IMETHODIMP BKCCollector::GetDomVirtualListCount(uint32_t* aResult) {
   return NS_OK;
 }
 
-/* ---------- 行为图增强：DOM 交互事件（P2，架构 §7）---------- */
+/* ---------- 行为图增强：DOM 交互事件（P2）---------- */
 
 void BKCCollector::ParseDOMEvents(const nsACString& aJSON) {
   mDOMEvents.Clear();
@@ -877,7 +877,7 @@ NS_IMETHODIMP BKCCollector::GetDomEventCount(uint32_t* aResult) {
   return NS_OK;
 }
 
-/* ------------------ 原始直链还原（v7，架构 §5.4）------------------ */
+/* ------------------ 原始直链还原（v7）------------------ */
 
 void BKCCollector::ParseDirectLinks(const nsACString& aJSON) {
   mDirectLinks.Clear();
@@ -936,7 +936,7 @@ NS_IMETHODIMP BKCCollector::GetDirectLinkCount(uint32_t* aResult) {
   return NS_OK;
 }
 
-// v8 广告净化：接收扫描报告并统计 kill 判定数（架构 §5.6）。
+// v8 广告净化：接收扫描报告并统计 kill 判定数。
 NS_IMETHODIMP BKCCollector::IngestAdShield(const nsACString& aReportJSON) {
   MutexAutoLock lock(mDataLock);
   mAdShieldJSON = aReportJSON;
@@ -1014,7 +1014,7 @@ nsCString ExtractJSRedirectTarget(const nsCString& aBody) {
 NS_IMETHODIMP BKCCollector::ResolveRedirects(const nsACString& aURLsJSON,
                                               nsACString& aResult) {
   // 内核网络栈重定向跟随兜底：用 systemPrincipal 原生请求，让 Gecko 自动
-  // 跟随 3xx，取最终 URI。全程页面不可观测（架构 §2 红线）。
+  // 跟随 3xx，取最终 URI。全程页面不可观测（页面不可观测红线）。
   // 输入是 URL 字符串 JSON 数组；用轻量解析提取每个 "..." 值。
   nsTArray<nsCString> urls;
   nsCString s(aURLsJSON);
@@ -1369,7 +1369,7 @@ nsCString BKCCollector::SerializeSnapshotJSON() {
   }
   json.AppendLiteral("  ],\n");
 
-  // v3 新增：api_inventory —— L3 主动回放拿到的接口原始数据清单（架构 §7）。
+  // v3 新增：api_inventory —— L3 主动回放拿到的接口原始数据清单。
   json.AppendLiteral("  \"apiInventory\": {\n");
   json.AppendLiteral("    \"replayCount\": ");
   json.AppendInt(static_cast<int64_t>(mReplayRecords.Length()));
@@ -1405,7 +1405,7 @@ nsCString BKCCollector::SerializeSnapshotJSON() {
   json.AppendLiteral("    ]\n");
   json.AppendLiteral("  },\n");
 
-  // v4 新增：behavior_graph —— 「触发源 → 接口序列」因果图（架构 §7）。
+  // v4 新增：behavior_graph —— 「触发源 → 接口序列」因果图。
   json.AppendLiteral("  \"behaviorGraph\": [\n");
   for (size_t i = 0; i < mBehaviorNodes.Length(); ++i) {
     const BKCBehaviorNode& node = mBehaviorNodes[i];
@@ -1471,7 +1471,7 @@ nsCString BKCCollector::SerializeSnapshotJSON() {
 
   // v6 新增：domEvents —— content 进程 JSActor 采集的真实 DOM 交互事件。
   // 原始 JSON 由 JS 桥接层保证合法，直接嵌入。只含交互骨架元数据，
-  // 不含输入值内容（隐私红线，架构 §8.4）。
+  // 不含输入值内容（隐私红线）。
   json.AppendLiteral("  \"domEvents\": ");
   if (mDOMEventsJSON.IsEmpty()) {
     json.AppendLiteral("null,\n");
@@ -1480,7 +1480,7 @@ nsCString BKCCollector::SerializeSnapshotJSON() {
     json.AppendLiteral(",\n");
   }
 
-  // v7 新增：directLinks —— 原始落地直链（架构 §5.4）。
+  // v7 新增：directLinks —— 原始落地直链。
   // 优先由 content DOM actor 从搜索结果属性提取（零请求、不可观测），
   // 亦可由 resolveRedirects 内核网络栈跟随重定向兜底还原。
   json.AppendLiteral("  \"directLinks\": {\n");
@@ -1513,7 +1513,7 @@ nsCString BKCCollector::SerializeSnapshotJSON() {
   json.AppendLiteral("    ]\n");
   json.AppendLiteral("  },\n");
 
-  // v8 新增：ads —— 广告净化扫描报告（架构 §5.6）。
+  // v8 新增：ads —— 广告净化扫描报告。
   // 语境错位判定（成人/赌博内容信号 + 非此类宿主 + 插桩结构），词库本地
   // 运行不上传；浏览模式 kill 即隐藏，采集模式旁路打标。
   json.AppendLiteral("  \"ads\": {\n");

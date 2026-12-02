@@ -1,4 +1,4 @@
-# event-stats.sh — guest 侧事件脉冲统计判定器（音频通道 C，设计稿 §5）
+# event-stats.sh — guest 侧事件脉冲统计判定器（音频通道 C）
 # 输入：/dev/shm/bkc-events（宿主经 kwshm 写入：元数据区 4096B + 16B 定长记录）
 #       记录布局（小端）：0..1 sampleId u16 | 2..3 gain i16 | 4..5 pan i16 |
 #                        6..13 ts u64(ms) | 14 priority u8 | 15 pad

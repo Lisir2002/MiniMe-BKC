@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 广告净化桥接层（v8 架构 §5.6）：连接 content 进程 JSActor 与 C++ 采集器。
+ * BKC 广告净化桥接层（v8）：连接 content 进程 JSActor 与 C++ 采集器。
  *
  * 调用链：
  *   控制面 → scanIntoCollector(browsingContext)

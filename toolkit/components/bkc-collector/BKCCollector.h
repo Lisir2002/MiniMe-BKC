@@ -20,14 +20,14 @@ class nsIFile;
 namespace mozilla {
 
 /**
- * 拟人化调度器（架构文档 §8.4 第一梯队）。
+ * 拟人化调度器（反爬能力第一梯队）。
  *
  * 目标：让主动采集（L3）与采集节奏具备人类浏览的随机性，避免被行为风控
  * 以「请求过于规整」标记。P0 被动观察全量采集、不走节流；
  * 拟人化节流仅用于 L3 主动回放（ShouldAllowRequest 判定是否放行，
  * NextDelayMs 给出下一次请求的随机延迟）。
  *
- * 起步默认参数（可配置，见架构文档 §11）：
+ * 起步默认参数（可配置）：
  *  - 基础间隔 800–2000ms 随机
  *  - 速率上限 30 请求/分钟
  *  - ±30% 随机扰动
@@ -81,7 +81,7 @@ struct BKCRequestRecord {
   uint32_t mStatus = 0;
   nsCString mContentType;
   int64_t mTimestampMs = 0;
-  // 行为归因线索（P2，架构 §7）：从 channel LoadInfo / referrerInfo 读取，
+  // 行为归因线索（P2）：从 channel LoadInfo / referrerInfo 读取，
   // 全程走浏览器自身数据通路，页面 JS 不可观测。
   nsCString mInitiatorType;  // "navigation"/"fetch"/"xhr"/"script"/"image"/"stylesheet"/"other"
   nsCString mReferrer;       // 发起页 URI（触发源归因的关键线索）
@@ -89,7 +89,7 @@ struct BKCRequestRecord {
 };
 
 /**
- * 分页端点特征（架构 §5.3 / §6.3）：识别出的可回放接口。
+ * 分页端点特征：识别出的可回放接口。
  */
 struct BKCPaginationEndpoint {
   nsCString mBaseURI;       // 去掉分页参数后的基础 URI
@@ -101,7 +101,7 @@ struct BKCPaginationEndpoint {
 };
 
 /**
- * 单条 L3 回放记录（架构 §7 api_inventory）。
+ * 单条 L3 回放记录（api_inventory）。
  */
 struct BKCReplayRecord {
   nsCString mURI;           // 实际回放的请求 URI
@@ -115,7 +115,7 @@ struct BKCReplayRecord {
 };
 
 /**
- * 行为路径节点（架构 §7 behavior_graph）：一次用户操作 → 触发的接口序列。
+ * 行为路径节点（behavior_graph）：一次用户操作 → 触发的接口序列。
  */
 struct BKCBehaviorNode {
   nsCString mTriggerURI;        // 触发源（导航 URI / referrer / DOM 事件目标描述）
@@ -129,7 +129,7 @@ struct BKCBehaviorNode {
 };
 
 /**
- * 一条真实 DOM 交互事件（P2 行为图增强，架构 §7）。
+ * 一条真实 DOM 交互事件（P2 行为图增强）。
  * 由 content 进程 JSActor 采集，时间戳对齐 Unix epoch，与网络请求同基准。
  * 只含交互骨架元数据，不含输入值内容。
  */
@@ -160,7 +160,7 @@ struct BKCDOMEvent {
 };
 
 /**
- * 一条还原出的原始直链记录（v7，架构 §5.4）。
+ * 一条还原出的原始直链记录（v7）。
  * 由 content 进程 DOM actor 从搜索结果属性提取，或由内核网络栈跟随
  * 重定向兜底还原。sourceUrl 为页面上的跳转中转链接，directUrl 为落地直链。
  */
@@ -177,7 +177,7 @@ struct BKCDirectLink {
 /**
  * BKC 旁路智能采集器。
  *
- * 生命周期（架构文档 §4）：
+ * 生命周期（会话生命周期）：
  *  休眠(零开销) --activate--> 挂载观察者/采集 --> deactivate --> 导出快照 --> 休眠
  *
  * 休眠态：不注册任何 network observer、不持有额外数据。
@@ -223,7 +223,7 @@ class BKCCollector final : public nsIBKCCollector, public nsIObserver {
   // 数据化展开：基于已采集请求的时序与类型做列表载荷识别（骨架算法）。
   uint32_t EstimateVirtualListItems();
 
-  /* ---------- L3 接口回放（架构 §5.3 / §6.3）---------- */
+  /* ---------- L3 接口回放---------- */
   // 从一条捕获请求中解析分页端点特征；返回是否识别成功。
   static bool DetectPagination(const nsCString& aURI, BKCPaginationEndpoint& aOut);
   // 枚举当前捕获请求中的分页端点（去重）。
@@ -235,7 +235,7 @@ class BKCCollector final : public nsIBKCCollector, public nsIObserver {
   bool mReplaying = false;
   nsTArray<BKCReplayRecord> mReplayRecords;
 
-  /* ---------- 行为路径图（P2，架构 §7）---------- */
+  /* ---------- 行为路径图（P2）---------- */
   // 基于请求类型/referrer/时序窗口构建「触发源 → 接口序列」因果图。
   void BuildBehaviorGraph(nsTArray<BKCBehaviorNode>& aOut);
   // 请求类型枚举转可读字符串。
@@ -245,13 +245,13 @@ class BKCCollector final : public nsIBKCCollector, public nsIObserver {
   // 行为聚合时序窗口（毫秒）：窗口内的接口请求归为同一次用户操作。
   static constexpr int64_t kBehaviorWindowMs = 800;
 
-  /* ---------- DOM 虚拟列表展开结果（P2，架构 §6）---------- */
+  /* ---------- DOM 虚拟列表展开结果（P2）---------- */
   // content 进程 JSActor 采集结果的原始 JSON（{ ok, lists:[...] }），
   // 由 JS 桥接层 ingest；序列化时作为原始片段嵌入快照。
   nsCString mVirtualListDOMJSON;
   uint32_t mDomVirtualListCount = 0;
 
-  /* ---------- 行为图增强：DOM 交互事件（P2，架构 §7）---------- */
+  /* ---------- 行为图增强：DOM 交互事件（P2）---------- */
   // content 进程 JSActor 采集的原始事件 JSON（{ ok, events:[...] }），
   // 由桥接层 ingest；同时解析成结构化数组供行为图归因使用。
   nsCString mDOMEventsJSON;
@@ -261,7 +261,7 @@ class BKCCollector final : public nsIBKCCollector, public nsIObserver {
   // DOM 事件归因是否启用（pref bkc.collector.dom.events，采集时读取）。
   bool mDOMEventsEnabled = true;
 
-  /* ---------- 原始直链还原（v7，架构 §5.4）---------- */
+  /* ---------- 原始直链还原（v7）---------- */
   // content 进程 DOM actor 提取的原始直链 JSON（{ ok, source, links:[...] }），
   // 由桥接层 ingest；解析成结构化数组供快照导出。
   nsCString mDirectLinksJSON;

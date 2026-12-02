@@ -11,12 +11,12 @@
  * （镜像、入口、出站白名单、资源上限），由本模块驱动 unkernel
  * wasm 内核一次性会话执行，返回 stdout/stderr/exitCode。
  *
- * 设计要点（对应架构设计 §沙箱层）：
+ * 设计要点：
  *   - 一次性会话模型：wasm trap 会终结内核，因此每个任务是独立
  *     会话，trap 即丢弃重建，与采集器自纠错哲学一致
  *   - pref 门控：bkc.sandbox.enabled，默认 false 零开销待命
  *   - 网络全部经 BKCSandboxNet（白名单 + 审计），不走 Wisp 代理
- *   - 磁盘桥接 profile 目录（TODO MVP），当前使用内存盘
+ *   - profile 目录使用内存盘（无磁盘桥接，会话结束即丢弃）
  *
  * unkernel SDK 以 npm 包形式随 BKC 分发（GPL-2.0 内核 wasm 为独立
  * 文件，分发时需附源码指引；SDK 本体 MIT）。
@@ -258,7 +258,7 @@ export async function chromeKernelFactory({ net = null, task, content = null }) 
   }
   const bootOpts = { ...(netArg ? { net: netArg } : {}) };
   // 加强流通道：文件 mount（MemoryFs 经 9p/vsock 服务进 guest）与
-  // 图像通道 kwshm。由中枢在 prepare() 后产出（设计稿 §3.1/§4.4）。
+  // 图像通道 kwshm。由中枢在 prepare() 后产出。
   if (content) {
     const boot = content.getBootOptions();
     if (boot.mounts) {
@@ -355,7 +355,7 @@ export function normalizeTaskManifest(raw) {
     throw new Error("BKC sandbox: portForwards has duplicate device ports");
   }
 
-  // 加强流通道（设计稿 BKC-CONTENT-STREAM-DESIGN.md §3-§4）：结构性
+  // 加强流通道：结构性
   // 校验在此 fail-fast；配额/来源裁决留给内容流中枢（拒绝留证）。
   const fileMounts = raw.fileMounts ?? [];
   if (!Array.isArray(fileMounts) || fileMounts.length > 4) {
@@ -407,7 +407,7 @@ export function normalizeTaskManifest(raw) {
   }
 
   // 图像通道：单帧（一次性会话模型 = 一次 exec 一帧）。rgba 直供时
-  // 长度必须与 w*h*4 一致；帧上限 4MB 硬编码（设计稿 §4.4）。
+  // 长度必须与 w*h*4 一致；帧上限 4MB 硬编码。
   let imageJudge = null;
   if (raw.imageJudge != null) {
     const { source = "raw", width, height, rgba } = raw.imageJudge;
@@ -433,7 +433,7 @@ export function normalizeTaskManifest(raw) {
     imageJudge = { source, width, height, ...(rgba ? { rgba } : {}) };
   }
 
-  // 音频通道族（设计稿 v2）：audioJudge ≤4 路 / audioEvents ≤1 组 /
+  // 音频通道族：audioJudge ≤4 路 / audioEvents ≤1 组 /
   // audioSamples ≤2 挂载。校验委托 BKCSandboxAudio.normalizeAudioSpecs
   // （配额上限与公式真源同模块）。
   const audioSpecs = ChromeUtils.importESModule(AUDIO_URI)
@@ -608,13 +608,13 @@ export class BKCSandboxSession {
       const factory = this.#kernelFactory ?? chromeKernelFactory;
       vm = await factory({ net, task: manifest, content });
 
-      // 图像通道注入（设计稿 §4.4）：帧写 /dev/shm/bkc-img，exec 前
+      // 图像通道注入：帧写 /dev/shm/bkc-img，exec 前
       // 完成。失败即抛（一次性会话归一为 task.failed，审计留证）。
       if (content && manifest.imageJudge) {
         await content.injectImageFrames(vm);
       }
 
-      // 音频通道族注入（设计稿 v2 §3-§5）：PCM 环/事件环写 /dev/shm，
+      // 音频通道族注入：PCM 环/事件环写 /dev/shm，
       // exec 前完成。失败即抛（一次性会话归一为 task.failed，留证）。
       if (content && (manifest.audioJudge?.length || manifest.audioEvents ||
           manifest.audioSamples?.length)) {

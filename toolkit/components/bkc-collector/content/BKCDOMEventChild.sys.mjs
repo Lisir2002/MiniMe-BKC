@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC DOM 事件 JSWindowActor（content 进程侧，架构 §7 行为图增强）。
+ * BKC DOM 事件 JSWindowActor（content 进程侧，行为图增强）。
  *
  * 运行在 content 进程特权沙箱。DOM 事件由 Gecko 依据注册清单的 `events`
  * 声明自动派发到本 actor 的 handleEvent —— 不注入页面脚本、不调用页面的

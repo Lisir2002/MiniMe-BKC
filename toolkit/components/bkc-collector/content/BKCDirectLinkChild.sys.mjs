@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 原始直链 JSWindowActor（content 进程侧，v7 架构 §5.4）。
+ * BKC 原始直链 JSWindowActor（content 进程侧，v7）。
  *
  * 运行在 content 进程特权沙箱：只读搜索结果容器的 DOM 属性（mu/data-url/
  * data-href 等），提取搜索引擎藏在属性里的真实落地直链。

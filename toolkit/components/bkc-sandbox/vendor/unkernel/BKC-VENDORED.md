@@ -33,8 +33,9 @@
    不得删除或改写。
 3. **wasm 完整性**：升级 vendored 副本时更新本文件中的 SHA-256 与 commit，
    `unkernel.wasm` 与其源码的对应关系以本文件为准。
-4. **about:license**：TODO(MVP)——将 GPL-2.0 与 MIT 文本登记进
-   `toolkit/content/license.html` 的第三方许可页（本文件是其数据来源）。
+4. **about:license**：GPL-2.0 与 MIT 文本已登记进 `about:license`——由
+   `toolkit/components/bkc-sandbox/moz.build` 的 `LICENSES`/`LICENSED_UNDER` 声明，
+   经 `gen_license_html.py` 生成第三方许可页；构建产物已核对含两条声明。
 
 ## 升级策略
 

@@ -297,7 +297,7 @@ registerContextBackend("dom", {
         return { via: "a11y-EditableText", length: value.length };
       }
       case "select": {
-        // 生产路径：EditableText 直写（select 精细化 📌，见设计稿 §9 P2）
+        // 生产路径：EditableText 直写
         const acc = resolveRef(ctx, params.ref, params.restore === true);
         const et = acc.QueryInterface(Ci.nsIAccessibleEditableText);
         et.setTextContents(String(params.value ?? ""));

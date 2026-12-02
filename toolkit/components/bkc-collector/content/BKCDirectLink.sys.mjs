@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * BKC 原始直链提取（v7，架构 §5.4）。
+ * BKC 原始直链提取（v7）。
  *
  * 背景：搜索引擎（百度/Google/Bing 等）把真实落地 URL 放在结果容器的 DOM
  * 属性里，而可见的 <a href> 是跳转中转链接（baidu.com/link?url=、
