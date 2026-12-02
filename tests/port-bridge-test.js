@@ -6,6 +6,8 @@
 //   4. diagnostics.ports 如实上报
 
 const MC = "/workspace/mozilla-central";
+// 套件自洽：显式开启 BKC 沙箱（否则 createKernel 直接被 pref 拒绝）
+Services.prefs.setBoolPref("bkc.sandbox.enabled", true);
 const res = Services.io.getProtocolHandler("resource")
   .QueryInterface(Ci.nsIResProtocolHandler);
 res.setSubstitution("bkc-sdk",
