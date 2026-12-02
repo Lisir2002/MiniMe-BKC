@@ -45,3 +45,11 @@
 # --- 保留行号，便于线上崩溃栈还原（R8 映射表另由 AGP 产出） ---
 -keepattributes SourceFile,LineNumberTable,Signature,Exceptions,*Annotation*,EnclosingMethod,InnerClasses
 -renamesourcefileattribute SourceFile
+
+# --- GeckoView 可选依赖（R8 missing-rules，AGP 自动生成）---
+# GeckoView AAR 引用了若干本 App 未启用的可选依赖：GMS FIDO/WebAuthn、Guava、
+# snakeyaml（仅 media/WebAuthn/debug 路径使用）。这些类在运行时不会走到，
+# 按 AGP 生成的 missing_rules.txt 抑制告警，保证 R8 链接通过。
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.common.collect.**
+-dontwarn org.yaml.snakeyaml.**

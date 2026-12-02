@@ -1,19 +1,28 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
 }
 
-// 正式版分发密钥通过 Gradle 属性注入，绝不硬编码进仓库。
-// 在本地 local.properties（已加入 .gitignore）或命令行 -P 提供：
+// 正式版分发密钥通过 local.properties 注入，绝不硬编码进仓库。
+// 注意：Gradle 不会自动把 local.properties 的自定义键暴露为 project property，
+// 必须显式加载（命令行 -Pbkc.release.* 仍可覆盖）。
 //   bkc.release.keystore=/abs/path/to/bkc-release.jks
 //   bkc.release.storePassword=<keystore password>
 //   bkc.release.keyAlias=<key alias>
 //   bkc.release.keyPassword=<key password>
 // 未提供时 release 构建产出未签名 APK，便于无密钥环境校验 R8 配置。
-def releaseStoreFile = project.findProperty("bkc.release.keystore")
-def releaseStorePassword = project.findProperty("bkc.release.storePassword")
-def releaseKeyAlias = project.findProperty("bkc.release.keyAlias") ?: "bkc"
-def releaseKeyPassword = project.findProperty("bkc.release.keyPassword")
+def keyProps = new Properties()
+def keyPropsFile = rootProject.file("local.properties")
+if (keyPropsFile.exists()) {
+    keyPropsFile.withInputStream { keyProps.load(it) }
+}
+def prop = { name -> project.findProperty(name) ?: keyProps.getProperty(name) }
+def releaseStoreFile = prop("bkc.release.keystore")
+def releaseStorePassword = prop("bkc.release.storePassword")
+def releaseKeyAlias = prop("bkc.release.keyAlias") ?: "bkc"
+def releaseKeyPassword = prop("bkc.release.keyPassword") ?: releaseStorePassword
 
 android {
     namespace "com.bkc.browser"
