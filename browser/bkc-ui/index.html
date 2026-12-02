@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BKC Browser</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="dark">
+
+<!-- ============ 浏览器窗口 ============ -->
+<div class="browser" id="browser">
+
+  <!-- 标题栏 / 标签栏 -->
+  <header class="tabstrip" id="tabstrip">
+    <div class="brand" title="BKC · Browser Kernel Core">
+      <svg viewBox="0 0 24 24" class="brand-mark" aria-hidden="true"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z"/><path d="M12 7 L16.5 9.5 V14.5 L12 17 L7.5 14.5 V9.5 Z"/></svg>
+    </div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <button class="new-tab" id="newTab" title="新建标签页 (Ctrl+T)" aria-label="新建标签页">+</button>
+    <div class="wincontrols" aria-hidden="true">
+      <button class="wc min" title="最小化"><span></span></button>
+      <button class="wc max" title="最大化"><span></span></button>
+      <button class="wc close" title="关闭"><span></span></button>
+    </div>
+  </header>
+
+  <!-- 导航栏 -->
+  <div class="toolbar" id="toolbar">
+    <div class="nav-buttons">
+      <button class="nav-btn" id="back" title="后退 (Alt+←)" aria-label="后退">
+        <svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg>
+      </button>
+      <button class="nav-btn" id="forward" title="前进 (Alt+→)" aria-label="前进">
+        <svg viewBox="0 0 24 24"><path d="M9 5 L16 12 L9 19"/></svg>
+      </button>
+      <button class="nav-btn" id="reload" title="重新加载 (Ctrl+R)" aria-label="重新加载">
+        <svg viewBox="0 0 24 24"><path d="M20 11 a8 8 0 1 0 -2 6"/><path d="M20 5 V11 H14"/></svg>
+      </button>
+      <button class="nav-btn" id="home" title="主页" aria-label="主页">
+        <svg viewBox="0 0 24 24"><path d="M4 11 L12 4 L20 11"/><path d="M6 10 V20 H18 V10"/></svg>
+      </button>
+    </div>
+
+    <!-- 地址栏 -->
+    <div class="urlbar-wrap">
+      <div class="urlbar" id="urlbar">
+        <svg class="url-icon" viewBox="0 0 24 24" id="urlIcon"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10 V7 a4 4 0 0 1 8 0 V10"/></svg>
+        <input type="text" id="urlInput" spellcheck="false" autocomplete="off" placeholder="搜索或输入网址" aria-label="地址栏">
+        <button class="url-action" id="starBtn" title="收藏此页" aria-label="收藏">
+          <svg viewBox="0 0 24 24"><path d="M12 3 L14.8 9 L21 9.7 L16.2 14 L17.7 20 L12 16.8 L6.3 20 L7.8 14 L3 9.7 L9.2 9 Z"/></svg>
+        </button>
+      </div>
+      <div class="suggestions" id="suggestions" hidden></div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button class="nav-btn" id="findBtn" title="在页面中查找 (Ctrl+F)" aria-label="查找">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 L20 20"/></svg>
+      </button>
+      <div class="separator"></div>
+      <button class="nav-btn" id="downloadsBtn" title="下载 (Ctrl+J)" aria-label="下载">
+        <svg viewBox="0 0 24 24"><path d="M12 4 V15"/><path d="M8 11 L12 15 L16 11"/><path d="M5 19 H19"/></svg>
+      </button>
+      <button class="nav-btn" id="bookmarksBtn" title="书签 (Ctrl+B)" aria-label="书签">
+        <svg viewBox="0 0 24 24"><path d="M6 4 H18 V20 L12 15 L6 20 Z"/></svg>
+      </button>
+      <button class="nav-btn" id="menuBtn" title="菜单" aria-label="菜单">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 书签栏 -->
+  <div class="bookmarkbar" id="bookmarkbar">
+    <div class="bm-items" id="bmItems"></div>
+  </div>
+
+  <!-- 主体 -->
+  <div class="viewport">
+    <!-- 侧栏 -->
+    <aside class="sidebar" id="sidebar" hidden>
+      <div class="sidebar-head">
+        <span id="sidebarTitle">侧栏</span>
+        <button class="icon-btn" id="sidebarClose" title="关闭" aria-label="关闭侧栏">
+          <svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-body" id="sidebarBody"></div>
+    </aside>
+
+    <!-- 内容区：每个标签一个 iframe -->
+    <main class="content" id="content"></main>
+
+    <!-- 页面内查找条 -->
+    <div class="findbar" id="findbar" hidden>
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 L20 20"/></svg>
+      <input type="text" id="findInput" placeholder="在页面中查找…" aria-label="查找">
+      <span class="find-count" id="findCount"></span>
+      <button class="icon-btn" id="findPrev" aria-label="上一个">↑</button>
+      <button class="icon-btn" id="findNext" aria-label="下一个">↓</button>
+      <button class="icon-btn" id="findClose" aria-label="关闭查找">×</button>
+    </div>
+  </div>
+
+  <!-- 状态栏 -->
+  <footer class="statusbar" id="statusbar">
+    <span class="status-left" id="statusLeft">就绪</span>
+    <span class="status-right">
+      <span id="statusZoom">100%</span>
+      <span class="status-bkc">BKC 163.0a1</span>
+    </span>
+  </footer>
+</div>
+
+<!-- ============ 弹出层 ============ -->
+<div class="overlay" id="overlay" hidden></div>
+
+<!-- 主菜单 -->
+<div class="popup menu-popup" id="menuPopup" hidden>
+  <div class="menu-group">
+    <button data-act="new-tab"><span>新建标签页</span><kbd>Ctrl T</kbd></button>
+    <button data-act="new-window"><span>新建窗口</span><kbd>Ctrl N</kbd></button>
+    <button data-act="close-tab"><span>关闭标签页</span><kbd>Ctrl W</kbd></button>
+  </div>
+  <div class="menu-group">
+    <button data-act="bookmarks"><span>书签</span><svg viewBox="0 0 24 24"><path d="M9 6 L15 12 L9 18"/></svg></button>
+    <button data-act="history"><span>历史</span><svg viewBox="0 0 24 24"><path d="M9 6 L15 12 L9 18"/></svg></button>
+    <button data-act="downloads"><span>下载</span><svg viewBox="0 0 24 24"><path d="M9 6 L15 12 L9 18"/></svg></button>
+  </div>
+  <div class="menu-group">
+    <button data-act="settings"><span>设置</span><svg viewBox="0 0 24 24"><path d="M9 6 L15 12 L9 18"/></svg></button>
+  </div>
+  <div class="menu-group">
+    <button data-act="toggle-bookmarkbar"><span>显示书签栏</span><span class="check" id="bmBarCheck">✓</span></button>
+    <button data-act="theme"><span>切换主题</span><span class="check" id="themeLabel">深色</span></button>
+  </div>
+  <div class="menu-group">
+    <button data-act="about"><span>关于 BKC</span></button>
+  </div>
+</div>
+
+<!-- 标签右键菜单 -->
+<div class="popup ctx-popup" id="ctxPopup" hidden>
+  <button data-act="reload-tab"><span>重新加载</span></button>
+  <button data-act="duplicate-tab"><span>复制标签页</span></button>
+  <button data-act="pin-tab"><span>固定标签页</span></button>
+  <div class="menu-sep"></div>
+  <button data-act="close-other"><span>关闭其他标签页</span></button>
+  <button data-act="close-tab" class="danger"><span>关闭标签页</span></button>
+</div>
+
+<!-- 设置面板 -->
+<div class="overlay-page" id="settingsPage" hidden>
+  <div class="settings-shell">
+    <div class="settings-nav">
+      <div class="settings-brand"><svg viewBox="0 0 24 24"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z"/><path d="M12 7 L16.5 9.5 V14.5 L12 17 L7.5 14.5 V9.5 Z"/></svg><span>BKC 设置</span></div>
+      <button class="sn-item active" data-section="general">常规</button>
+      <button class="sn-item" data-section="appearance">外观</button>
+      <button class="sn-item" data-section="privacy">隐私与安全</button>
+      <button class="sn-item" data-section="about">关于</button>
+    </div>
+    <div class="settings-content" id="settingsContent"></div>
+    <button class="settings-back" id="settingsBack" title="返回" aria-label="返回">
+      <svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- 关于对话框 -->
+<div class="overlay-page" id="aboutPage" hidden>
+  <div class="about-dialog">
+    <svg viewBox="0 0 24 24" class="about-logo"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z"/><path d="M12 7 L16.5 9.5 V14.5 L12 17 L7.5 14.5 V9.5 Z"/></svg>
+    <h1>BKC Browser</h1>
+    <p class="about-sub">Browser Kernel Core</p>
+    <div class="about-meta">
+      <div><span>版本</span><strong>163.0a1</strong></div>
+      <div><span>内核</span><strong>Gecko + BKC 微内核</strong></div>
+      <div><span>协议</span><strong>MPL 2.0</strong></div>
+    </div>
+    <p class="about-note">基于 Firefox/Gecko 内核二次开发的浏览器内核。<br>本构建为独立发行版，未使用 Mozilla 更新与遥测服务。</p>
+    <button id="aboutClose" class="primary-btn">关闭</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
