@@ -1,6 +1,20 @@
-# MiniMe-BKC — 内核沙箱（BKC Sandbox）
+# MiniMe-BKC — 基于 Firefox 内核二次开发的浏览器内核
 
-基于 Mozilla Gecko 内核的 BKC（unkernel）沙箱组件与加强流通道项目：把 unkernel wasm 微内核接入 Gecko，在其上构建**沙箱执行环境、加强流通道（文件/图像/影像/音频）、Agent 控制面（无障碍被大模型接管）**，全部能力带配额、门控与审计留证。
+本项目是**基于 Mozilla Firefox 内核（Gecko / mozilla-central）二次开发的浏览器内核**。二开的核心增量是 `toolkit/components/bkc-sandbox/` 子系统：在 Gecko 内部托管 **BKC（unkernel wasm 微内核）沙箱**，并在其上构建**加强流通道（文件/图像/影像/音频）、Agent 控制面（无障碍被大模型接管）**，全部能力带配额、门控与审计留证。
+
+## 架构：两个"内核"的关系
+
+```
+MiniMe-BKC 浏览器内核（Gecko 二开）
+ ├─ Gecko 底座（内核 A）：mozilla-central 树内构建，渲染/JS 引擎/网络栈原样保留
+ └─ toolkit/components/bkc-sandbox/  ← 本次二开新增的子系统
+      └─ BKC 微内核沙箱（内核 B）：unkernel wasm，被 Gecko 当组件托管
+           guest 进程只看得见内核 B：脚本判定、文件挂载、DNS、端口桥都在此执行
+```
+
+- **内核 A（浏览器内核）**：Gecko，我们是二开者；沙箱以 `moz.build` 组件形式接入
+- **内核 B（微内核）**：unkernel wasm（`vendor/unkernel/`），**沙箱自带独立内核**——这也是名字里"沙箱"区别于 chroot/namespace 式隔离的原因：隔离不是靠共享内核的机制收窄，而是换了一个内核
+- 二开产出的能力面：加强流通道（内容流中枢）、Agent 控制面、网络通道（DNS/端口）、音频通道
 
 > 本仓库是对 `mozilla-central` 中 `toolkit/components/bkc-sandbox/` 组件与配套回归的独立快照，便于评审与协作。组件在 mozilla-central 树内随 `moz.build` 构建。
 
