@@ -12,6 +12,7 @@
 | [`BKC-智能采集内核架构设计.md`](BKC-智能采集内核架构设计.md) | 架构 | 采集内核整体架构与能力边界 | 基线 |
 | [`BKC-内核能力对标Chromium研究方向.md`](BKC-内核能力对标Chromium研究方向.md) | 对标 | 与 Chromium 逐维对比、P0/P1/P2 路线与红线 | 已收口 |
 | [`BKC-内核能力对标评审总览.html`](BKC-内核能力对标评审总览.html) | 汇报 | 单页评审材料（自包含、可打印） | 已交付 |
+| [`BKC-适配内核的浏览器产品设计.md`](BKC-适配内核的浏览器产品设计.md) | 设计定案 | 适配 BKC 内核的浏览器产品形态：定位/交互单位/界面/生态/冷启动 | 📌 界面未实现 |
 | [`../toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md`](../../toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md) | 接口 | **权威**：manifest / 模块 API / RPC / 审计事件 / shm 布局 | 随代码更新 |
 | [`../toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md`](../../toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md) | 设计 | 文件/图像/影像加强流 | 已落地 |
 | [`../toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md`](../../toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md) | 设计 | 音频加强通道 v2（四通道族） | A–C 已落地 |
@@ -65,6 +66,9 @@
 | 通道 A/B/C/D | 音频四通道（连续流/样本池/事件脉冲/空间参数） | 不要与"内核 A/B"混写 |
 | 加强流通道 | 文件/图像/影像/音频四类内容通道 | 不要称"旁路通道"（旁路只是其中一种形态） |
 | Agent 控制面 | 大模型接管内核能力的治理层 | 不要称"AI 接口" |
+| 双模分工 | 人授权、模型执行、内核仲裁的产品定位 | 不要称"Copilot 浏览器" |
+| 会话 | 浏览器 UI 的治理单位 = 一个内核实例 + 租约 | 不要与"标签页""文档"混用 |
+| 控制面 / 数据面 | Agent plane（低带宽强治理）/ 加强流通道（高带宽有配额） | 不要合并成"日志流" |
 
 ### 3.5 变更记录
 
