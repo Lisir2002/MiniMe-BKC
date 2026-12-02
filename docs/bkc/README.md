@@ -6,16 +6,16 @@
 
 | 文档 | 层级 | 权威性 | 状态 |
 |---|---|---|---|
-| [`../BASE.md`](../BASE.md) | 底本 | 基线版本（163.0a1 / 7281ddf5b237）、为何不含全量源码、取底本与构建方式 | 基线 |
-| [`../integration/README.md`](../integration/README.md) | 接入 | 3 处上游接入点 + 2 个组件目录的叠加清单 | 基线 |
+| [`../../BASE.md`](../../BASE.md) | 底本 | 基线版本、增删边界、上游同步方式 | 基线 |
+| [`../integration/README.md`](../../integration/README.md) | 接入 | 3 处上游接入点 + 2 个组件目录的叠加清单 | 基线 |
 | [`unkernel-复用评估报告.md`](unkernel-复用评估报告.md) | 总账 | 全部工作的唯一时间线：§1–§5.22 设计、实现、基准、踩坑、结论 | 持续追加 |
 | [`BKC-智能采集内核架构设计.md`](BKC-智能采集内核架构设计.md) | 架构 | 采集内核整体架构与能力边界 | 基线 |
 | [`BKC-内核能力对标Chromium研究方向.md`](BKC-内核能力对标Chromium研究方向.md) | 对标 | 与 Chromium 逐维对比、P0/P1/P2 路线与红线 | 已收口 |
 | [`BKC-内核能力对标评审总览.html`](BKC-内核能力对标评审总览.html) | 汇报 | 单页评审材料（自包含、可打印） | 已交付 |
-| [`../toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md`](../toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md) | 接口 | **权威**：manifest / 模块 API / RPC / 审计事件 / shm 布局 | 随代码更新 |
-| [`../toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md`](../toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md) | 设计 | 文件/图像/影像加强流 | 已落地 |
-| [`../toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md`](../toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md) | 设计 | 音频加强通道 v2（四通道族） | A–C 已落地 |
-| [`../toolkit/components/bkc-sandbox/docs/BKC-AGENT-PLANE-DESIGN.md`](../toolkit/components/bkc-sandbox/docs/BKC-AGENT-PLANE-DESIGN.md) | 设计 | Agent 控制面信任模型/协议/租约/分期 | 已落地 |
+| [`../toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md`](../../toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md) | 接口 | **权威**：manifest / 模块 API / RPC / 审计事件 / shm 布局 | 随代码更新 |
+| [`../toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md`](../../toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md) | 设计 | 文件/图像/影像加强流 | 已落地 |
+| [`../toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md`](../../toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md) | 设计 | 音频加强通道 v2（四通道族） | A–C 已落地 |
+| [`../toolkit/components/bkc-sandbox/docs/BKC-AGENT-PLANE-DESIGN.md`](../../toolkit/components/bkc-sandbox/docs/BKC-AGENT-PLANE-DESIGN.md) | 设计 | Agent 控制面信任模型/协议/租约/分期 | 已落地 |
 
 ## 2. 阅读路径
 

@@ -9,7 +9,7 @@
 | 项目定位 | 浏览器内核二开（Gecko 底座 + BKC 沙箱子系统） |
 | 底座 | mozilla-central（Firefox / Gecko），组件以 `moz.build` 接入 |
 | 二开增量 | `toolkit/components/bkc-sandbox/`（13 模块 + 7 guest 脚本）+ `toolkit/components/bkc-collector/`（C++ 采集组件） |
-| 底本 | mozilla-central **163.0a1**（`7281ddf5b237`），叠加方式见 [`BASE.md`](BASE.md) |
+| 源码 | 完整 mozilla-central **163.0a1**（`7281ddf5b237`），5.1 GB / 49.4 万文件，直接可构建 |
 | 验证基线 | xpcshell 回归 8 套，**240 PASS / 0 FAIL**（含 DNS 14、端口 8） |
 | 文档 | 接口权威文档 + 4 份设计稿 + 评估总账 + Chromium 对标 |
 
@@ -39,45 +39,42 @@ MiniMe-BKC 浏览器内核（Gecko 二开）
 
 **为什么叫"沙箱"而不是普通的进程隔离**：隔离不是靠收窄共享内核的机制（chroot / namespace / seccomp 都是"同一个内核里划边界"），而是**换了一个内核**。guest 只看得见内核 B，DNS 代答、文件挂载、端口发布、脚本执行全部由微内核自治；Gecko 只负责托管与裁决。这也是后面所有治理设计能成立的架构根源。
 
-## 2.1 为什么仓库里没有 Gecko 全量源码
+## 2.1 仓库包含完整内核源码
 
-**本仓库是内核的增量覆盖层（overlay），不是完整源码树**——这是刻意设计，不是漏推。实测：完整 mozilla-central 为 **25 GB / 1,578,420 个文件**（其中 `.hg` 历史 9.8 GB、构建产物 11 GB、纯源码 5.1 GB），远超 GitHub 单仓库与单次推送的实际承载；且 Gecko 上游公开可获取，复制全树没有增量价值。
+**本仓库是完整的浏览器内核源码树**，不是增量覆盖层。`dom/`、`layout/`、`js/`、`netwerk/`、`gfx/` 等 Gecko 全部源码都在仓库根目录，可直接浏览、检索、修改、构建。
 
-完整的 MiniMe-BKC 内核 = **公开底本 + 本仓库增量**：
+| 项 | 说明 |
+|---|---|
+| 版本 | mozilla-central **163.0a1**（`7281ddf5b237`，2026-11-27） |
+| 源码体积 | 5.1 GB / **494,737 个文件** |
+| 已包含 | Gecko 全量源码 + BKC 沙箱子系统 + 采集组件 + 我们的项目文档 |
+| 未包含 | `.hg` 版本历史（9.8 GB）与 `obj-*/` 构建产物（11 GB）——两者均非源码，且可通过 `hg clone` / `./mach build` 重建 |
 
-```
-mozilla-central@7281ddf5b237（163.0a1，公开底本）
-  + toolkit/components/bkc-sandbox/      沙箱子系统
-  + toolkit/components/bkc-collector/    C++ 采集组件
-  + 3 处追加式接入点（moz.build DIRS / prefs / browser.toml）
-= MiniMe-BKC 浏览器内核
-```
+排除 `.hg` 与 `obj-*` 后，源码树是**自洽完整**的：任何文件都不缺，`./mach build` 可直接构建。上游历史与构建产物属于可再生数据，放进仓库只会让仓库膨胀 4 倍且无法正常推送。
 
-底本获取、增量清单与 `dom/`、`layout/`、`js/` 等上游源码的位置，见 [`BASE.md`](BASE.md)；接入点逐项说明见 [`integration/README.md`](integration/README.md)。Gecko 既有代码**零逻辑改动**——这是 overlay 能跨版本叠加的前提，也是评审时可快速核验的边界。
+更新上游时用 [`scripts/apply-overlay.sh`](scripts/apply-overlay.sh) 反向校验增量边界（见 [`BASE.md`](BASE.md) §4）。
 
 ## 3. 仓库结构
 
 ```
-MiniMe-BKC/
-├── README.md                     本文件
-├── BASE.md                       底本版本、为何无全量源码、如何取底本
-├── docs/                         项目级文档（评估总账 / 对标 / 评审总览）
+MiniMe-BKC/                       ← 仓库根 = Gecko 源码根
+├── README.md                     项目说明（上游说明见 README.mozilla.md）
+├── BASE.md                       基线版本、增删边界、上游同步方式
+├── .gitignore                    上游规则 + 本地构建产物
+├── dom/ layout/ js/ netwerk/ …   Gecko 全量源码（23 个顶层模块）
+├── docs/                         上游文档站
+│   └── bkc/                      我们的项目文档（评估总账/对标/评审总览）
 ├── integration/                  内核接入点清单 + prefs 块
-├── scripts/apply-overlay.sh      一键叠加增量到 mozilla-central（幂等）
+├── scripts/apply-overlay.sh      增量叠加/校验脚本（幂等）
 ├── tests/                        xpcshell 回归、基准、浏览器端 mochitest
-│   ├── browser/                  目标环境跑的真浏览器 a11y 测试
-│   └── README.md                 各套件运行方式与前置条件
+│   ├── browser/                  真浏览器 a11y 测试
+│   └── README.md                 套件运行方式
 └── toolkit/components/
-    ├── bkc-sandbox/              沙箱子系统
-    │   ├── *.sys.mjs             13 个核心模块（见 §4）
-    │   ├── scripts/              7 个 guest 判定/采集脚本
-    │   ├── docs/                 接口权威文档 + 4 份设计稿
-    │   ├── vendor/unkernel/      vendored 微内核与 SDK
-    │   └── moz.build             树内构建登记
-    └── bkc-collector/            C++ 采集组件（BKCCollector / IDL / content actor）
+    ├── bkc-sandbox/              沙箱子系统（13 模块 + 7 脚本 + §厂商微内核）
+    └── bkc-collector/            C++ 采集组件
 ```
 
-> 本仓库是 mozilla-central 树内组件的**独立快照**，路径结构保持一致，可直接对照树内源码；正式构建在 mozilla-central 内由 `moz.build` 产出。叠加命令：`./scripts/apply-overlay.sh /path/to/mozilla-central`。
+> 上游自带的 `README.md` 保留为 [`README.mozilla.md`](README.mozilla.md)；项目文档集中在 `docs/bkc/`，与上游 `docs/` 站点隔离，互不干扰。
 
 ## 4. 能力清单
 
@@ -119,17 +116,19 @@ MiniMe-BKC/
 
 ## 5. 快速开始
 
-### 5.1 获得可构建的完整内核
+### 5.1 构建完整内核
 
 ```bash
-# 准备底本（163.0a1 / 7281ddf5b237），详见 BASE.md
-hg clone -r 7281ddf5b237 https://hg.mozilla.org/mozilla-central mozilla-central
+# 仓库根目录即 Gecko 源码根，直接构建
+./mach bootstrap    # 首次：安装工具链
+./mach build
+./mach run
+```
 
-# 叠加本仓库增量（幂等，可重复执行）
+若要把增量叠加到另一棵 mozilla-central（例如升级上游后），使用幂等脚本：
+
+```bash
 ./scripts/apply-overlay.sh /path/to/mozilla-central
-
-# 构建
-cd /path/to/mozilla-central && ./mach build
 ```
 
 脚本完成 5 件事：复制两个组件目录 → DIRS 登记 → prefs 追加 → browser.toml 测试登记 → 复制浏览器端测试。
@@ -191,13 +190,13 @@ LD_LIBRARY_PATH=$BIN $BIN/xpcshell tests/agent-plane-test.js
 
 | 文档 | 定位 |
 |---|---|
-| [`docs/README.md`](docs/README.md) | 文档索引、阅读路径与写作规范 |
+| [`docs/README.md`](docs/bkc/README.md) | 文档索引、阅读路径与写作规范 |
 | [`BASE.md`](BASE.md) | 底本版本、为何不含 Gecko 全量源码、如何取底本 |
 | [`integration/README.md`](integration/README.md) | 内核接入点清单（3 处上游文件 + 2 个组件目录） |
-| [`docs/unkernel-复用评估报告.md`](docs/unkernel-复用评估报告.md) | **项目总账**：§1–§5.22 设计、实现、基准、踩坑与结论 |
-| [`docs/BKC-内核能力对标Chromium研究方向.md`](docs/BKC-内核能力对标Chromium研究方向.md) | Chromium 逐维对标 + P0/P1/P2 路线（已收口） |
-| [`docs/BKC-内核能力对标评审总览.html`](docs/BKC-内核能力对标评审总览.html) | 面向评审的单页总览（可打印） |
-| [`docs/BKC-智能采集内核架构设计.md`](docs/BKC-智能采集内核架构设计.md) | 采集内核整体架构设计 |
+| [`docs/unkernel-复用评估报告.md`](docs/bkc/unkernel-复用评估报告.md) | **项目总账**：§1–§5.22 设计、实现、基准、踩坑与结论 |
+| [`docs/BKC-内核能力对标Chromium研究方向.md`](docs/bkc/BKC-内核能力对标Chromium研究方向.md) | Chromium 逐维对标 + P0/P1/P2 路线（已收口） |
+| [`docs/BKC-内核能力对标评审总览.html`](docs/bkc/BKC-内核能力对标评审总览.html) | 面向评审的单页总览（可打印） |
+| [`docs/BKC-智能采集内核架构设计.md`](docs/bkc/BKC-智能采集内核架构设计.md) | 采集内核整体架构设计 |
 | [`toolkit/.../docs/BKC-SANDBOX-INTERFACES.md`](toolkit/components/bkc-sandbox/docs/BKC-SANDBOX-INTERFACES.md) | **接口权威说明**：manifest / RPC / 审计事件 |
 | [`toolkit/.../docs/BKC-CONTENT-STREAM-DESIGN.md`](toolkit/components/bkc-sandbox/docs/BKC-CONTENT-STREAM-DESIGN.md) | 图像/影像/文件加强流设计 |
 | [`toolkit/.../docs/BKC-AUDIO-STREAM-DESIGN.md`](toolkit/components/bkc-sandbox/docs/BKC-AUDIO-STREAM-DESIGN.md) | 音频加强通道设计 v2 |
