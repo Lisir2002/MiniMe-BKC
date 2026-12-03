@@ -5,6 +5,7 @@ import com.bkc.browser.engine.BrowserEngine
 import com.bkc.browser.engine.GeckoEngine
 import com.bkc.browser.log.BkcCrashHandler
 import com.bkc.browser.log.BkcLogger
+import com.bkc.browser.log.NativeCrashReporter
 
 /** 应用入口：进程级持有引擎单例与本地数据。 */
 class BkcApplication : Application() {
@@ -17,6 +18,10 @@ class BkcApplication : Application() {
         // 日志系统必须最先初始化，后续所有组件（含崩溃捕获）才有可靠落盘点。
         BkcLogger.init(this)
         BkcCrashHandler.install(this)
+        // 在引擎初始化之前读取「上一次崩溃原因」：native 崩溃不经过 Java handler，
+        // 只能靠系统 ApplicationExitInfo 在本次启动回溯。放最前确保即使本次再崩，
+        // 上次的 tombstone 也已经落盘。
+        NativeCrashReporter.inspect(this)
         BkcLogger.i(TAG, "Application.onCreate: initializing engine")
         super.onCreate()
         try {

@@ -6,12 +6,10 @@ import android.os.Environment
 import android.util.Log
 import java.io.File
 import java.io.FileWriter
-import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
 
 /**
@@ -37,9 +35,6 @@ object BkcLogger {
     private const val BREADCRUMB_LIMIT = 60
 
     private val lock = ReentrantLock()
-    private val writerExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "bkc-log-writer").apply { isDaemon = true }
-    }
     private val breadcrumbs = ArrayDeque<String>(BREADCRUMB_LIMIT)
     private val timeFmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
 
@@ -114,7 +109,10 @@ object BkcLogger {
             Level.WARN -> Log.w(tag, msg, t)
             Level.ERROR -> Log.e(tag, msg, t)
         }
-        writerExecutor.execute { writeAsync(line) }
+        // 改为同步落盘：GeckoView native 层 SIGSEGV/SIGABRT 会瞬间杀死进程且不经过
+        // Java handler，异步队列里未写的日志会全部丢失（这正是上次日志断在
+        // "Engine initialized" 的原因）。日志量小，同步写的 I/O 开销可忽略。
+        writeSync(line)
     }
 
     /** 面包屑：记录关键用户操作，崩溃时一并落盘。 */
@@ -141,20 +139,7 @@ object BkcLogger {
         logDir?.listFiles { f -> f.isFile && f.name.startsWith("bkc-") }
             ?.sortedByDescending { it.lastModified() } ?: emptyList()
 
-    private fun writeAsync(line: String) {
-        try {
-            lock.lock()
-            val dir = logDir ?: return
-            rotateIfNeeded(dir)
-            FileWriter(File(dir, LOG_FILE), true).use { it.write(line) }
-        } catch (e: IOException) {
-            Log.w(TAG, "write log failed: ${e.message}")
-        } finally {
-            lock.unlock()
-        }
-    }
-
-    /** 崩溃用同步写，与异步写共用同一把锁，避免交错。 */
+    /** 所有日志同步写（含崩溃现场），单锁保证不交错。 */
     private fun writeSync(text: String) {
         try {
             lock.lock()
