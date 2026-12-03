@@ -1,6 +1,6 @@
 package com.bkc.browser.util
 
-import android.content.Context
+import com.bkc.browser.engine.BrowserEngine
 import java.net.URLEncoder
 
 /** URL 判定与搜索工具：地址栏输入 -> 可加载的 URI。 */
@@ -30,15 +30,15 @@ object UrlUtils {
         return searchEngine + URLEncoder.encode(trimmed, "UTF-8")
     }
 
-    /** 起始页：内建 data URI，无网络依赖。 */
-    fun aboutHome(): String {
-        val html = HOME_HTML
-        val encoded = android.util.Base64.encodeToString(
-            html.toByteArray(Charsets.UTF_8),
-            android.util.Base64.NO_WRAP,
-        )
-        return "data:text/html;base64,$encoded"
-    }
+    /** 起始页 HTML 内容（供 GeckoSession.Loader.data 直接加载，避免超长 data URI）。 */
+    fun homeHtml(): String = HOME_HTML
+
+    /**
+     * 起始页 URI（兼容接口）。
+     * 注意：超长 data URI 在部分 GeckoView 版本上会白屏/闪退，首页实际加载
+     * 走 [homeHtml] + GeckoSession.Loader.data；此函数仅用于需要 URI 表示的场景。
+     */
+    fun aboutHome(): String = BrowserEngine.HOME_URI
 
     /** 从 URI 提取显示用的主机/标题。 */
     fun displayHost(uri: String): String = runCatching {

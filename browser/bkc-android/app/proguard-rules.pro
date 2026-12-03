@@ -46,6 +46,12 @@
 -keepattributes SourceFile,LineNumberTable,Signature,Exceptions,*Annotation*,EnclosingMethod,InnerClasses
 -renamesourcefileattribute SourceFile
 
+# --- 日志与崩溃捕获（manifest 声明的 Service/Provider 由 R8 自动保留，
+#     这里显式保留日志类，避免反射/工具链场景方法名被裁剪）---
+-keep class com.bkc.browser.log.** { *; }
+-keep class com.bkc.browser.crash.** { *; }
+-keepattributes SourceFile,LineNumberTable
+
 # --- GeckoView 可选依赖（R8 missing-rules，AGP 自动生成）---
 # GeckoView AAR 引用了若干本 App 未启用的可选依赖：GMS FIDO/WebAuthn、Guava、
 # snakeyaml（仅 media/WebAuthn/debug 路径使用）。这些类在运行时不会走到，

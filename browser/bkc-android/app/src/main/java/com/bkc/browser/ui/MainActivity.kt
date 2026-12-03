@@ -16,11 +16,16 @@ import com.bkc.browser.data.BrowserData
 import com.bkc.browser.databinding.ActivityMainBinding
 import com.bkc.browser.engine.BrowserEngine
 import com.bkc.browser.engine.SessionListener
+import com.bkc.browser.log.BkcLogger
 import com.bkc.browser.session.SessionManager
 import com.bkc.browser.util.UrlUtils
 
 /** 浏览器主界面：地址栏、导航、标签栏、菜单，内容由 BKC GeckoView 承载。 */
 class MainActivity : AppCompatActivity() {
+
+    private companion object {
+        const val TAG = "MainActivity"
+    }
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var engine: BrowserEngine
@@ -55,6 +60,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             sessions.newTab(UrlUtils.aboutHome(), uiSessionListener)
         }
+        BkcLogger.i(TAG, "MainActivity.onCreate done, tabs=${sessions.allTabs.size}")
     }
 
     private fun setupTabs() {
@@ -100,6 +106,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun navigate(input: String) {
         val uri = UrlUtils.resolve(input, data.searchEngine)
+        BkcLogger.breadcrumb("UI: navigate ${input.take(60)}")
         sessions.activeTab?.session?.loadUri(uri)
     }
 
@@ -108,7 +115,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnForward.setOnClickListener { sessions.activeTab?.session?.goForward() }
         binding.btnReload.setOnClickListener { sessions.activeTab?.session?.reload() }
         binding.btnHome.setOnClickListener {
-            sessions.activeTab?.session?.loadUri(UrlUtils.aboutHome())
+            BkcLogger.breadcrumb("UI: home button")
+            sessions.activeTab?.session?.loadHome(UrlUtils.homeHtml())
         }
     }
 
@@ -168,6 +176,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.menu_downloads),
             getString(R.string.menu_settings),
             getString(R.string.menu_share),
+            getString(R.string.menu_logs),
             getString(R.string.menu_about),
         )
         AlertDialog.Builder(this)
@@ -180,7 +189,8 @@ class MainActivity : AppCompatActivity() {
                     3 -> showDownloads()
                     4 -> showSettings()
                     5 -> shareCurrent()
-                    6 -> showAbout()
+                    6 -> showLogs()
+                    7 -> showAbout()
                     else -> { }
                 }
             }
@@ -236,6 +246,39 @@ class MainActivity : AppCompatActivity() {
             }
             .setNeutralButton(R.string.settings_about) { _, _ -> showAbout() }
             .show()
+    }
+
+    /** 展示外部日志目录中的文件，点击任一即可分享（便于用户取走崩溃日志）。 */
+    private fun showLogs() {
+        val files = BkcLogger.logFiles()
+        val dir = BkcLogger.logDirectory()?.absolutePath ?: "(unavailable)"
+        if (files.isEmpty()) {
+            Toast.makeText(this, "${getString(R.string.logs_empty)}\n$dir", Toast.LENGTH_LONG).show()
+            return
+        }
+        val labels = files.map { "${it.name}  (${it.length() / 1024} KB)" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("${getString(R.string.menu_logs)}\n$dir")
+            .setItems(labels) { _, which -> shareLogFile(files[which]) }
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun shareLogFile(file: java.io.File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", file
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, getString(R.string.logs_share)))
+        } catch (e: Exception) {
+            BkcLogger.e(TAG, "share log failed: ${file.name}", e)
+            Toast.makeText(this, "分享失败: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showAbout() {

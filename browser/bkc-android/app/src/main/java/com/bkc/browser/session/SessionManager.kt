@@ -51,8 +51,14 @@ class SessionManager(private val engine: BrowserEngine) {
         if (extraListener != null) session.addListener(extraListener)
         tabs.add(tab)
         activeIndex = tabs.lastIndex
+        // 关键顺序：先 attach（内部会 session.open + setSession），再加载内容。
         engine.attach(session)
-        if (uri != BrowserEngine.HOME_URI) session.loadUri(uri)
+        if (uri == BrowserEngine.HOME_URI) {
+            // 首页用 Loader.data 直接加载 HTML，规避超长 data URI 白屏/闪退
+            session.loadHome(com.bkc.browser.util.UrlUtils.homeHtml())
+        } else {
+            session.loadUri(uri)
+        }
         notifyChanged()
         return tab
     }

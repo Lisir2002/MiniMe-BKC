@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 外部应用专属日志目录：/sdcard/Android/data/com.bkc.browser/files/logs -->
+    <external-files-path name="bkc_logs" path="logs/" />
+    <!-- 内部回退目录 -->
+    <files-path name="bkc_logs_internal" path="logs/" />
+</paths>

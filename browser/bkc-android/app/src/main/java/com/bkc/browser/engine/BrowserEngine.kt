@@ -39,6 +39,9 @@ interface EngineSession {
     /** 加载一个 URI。 */
     fun loadUri(uri: String)
 
+    /** 加载内建首页 HTML（避免超长 data URI 造成 GeckoView 白屏/闪退）。 */
+    fun loadHome(html: String) {}
+
     /** 后退；返回是否可继续后退由 [canGoBack] 反映。 */
     fun goBack()
 

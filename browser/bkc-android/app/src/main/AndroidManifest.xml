@@ -19,6 +19,27 @@
         android:theme="@style/Theme.BkcBrowser"
         tools:targetApi="35">
 
+        <!-- GeckoView 原生崩溃处理器：必须运行在独立进程（官方要求前台服务） -->
+        <service
+            android:name=".crash.GeckoCrashService"
+            android:exported="false"
+            android:process=":crash"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="capture and store native crash reports locally" />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <activity
             android:name=".ui.MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"

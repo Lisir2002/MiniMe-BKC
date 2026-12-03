@@ -2,6 +2,8 @@ package com.bkc.browser.engine
 
 import android.content.Context
 import android.view.View
+import com.bkc.browser.crash.GeckoCrashService
+import com.bkc.browser.log.BkcLogger
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -35,16 +37,24 @@ class GeckoEngine private constructor(
         val impl = session as? GeckoSessionImpl ?: return
         if (attached === impl) return
         attached = impl
+        // 关键修复：遵循 GeckoView 官方顺序 —— 先 open(session)，再 setSession。
+        // 原实现先 setSession 后 open，且 open 被推迟到 loadUri，
+        // 导致首次加载 data: URI 时 session 尚未就绪 → 白屏/闪退。
+        impl.ensureOpened()
         geckoView.setSession(impl.session)
+        BkcLogger.i(TAG, "attach session: opened=${impl.isOpened}")
     }
 
     override fun shutdown() {
         attached?.close()
         attached = null
         runtime.shutdown()
+        BkcLogger.i(TAG, "engine shutdown")
     }
 
     companion object {
+        const val TAG = "GeckoEngine"
+
         @Volatile
         private var INSTANCE: GeckoEngine? = null
 
@@ -56,13 +66,18 @@ class GeckoEngine private constructor(
         }
 
         private fun create(context: Context): GeckoEngine {
+            BkcLogger.i(TAG, "Creating GeckoRuntime with BKC GeckoView 163.0a1")
             val settings = GeckoRuntimeSettings.Builder()
                 .javaScriptEnabled(true)
                 .aboutConfigEnabled(true)
-                .consoleOutput(false)
+                // 捕获网页 console 到 logcat（进而由日志系统记录），便于诊断页面白屏
+                .consoleOutput(true)
                 .remoteDebuggingEnabled(false)
+                // 原生崩溃交给独立进程的 Service，写入外部日志目录
+                .crashHandler(GeckoCrashService::class.java)
                 .build()
             val runtime = GeckoRuntime.create(context, settings)
+            BkcLogger.i(TAG, "GeckoRuntime created")
             return GeckoEngine(context, runtime)
         }
     }
@@ -78,7 +93,9 @@ class GeckoEngine private constructor(
         private var currentTitle: String = ""
         private var backAvailable: Boolean = false
         private var forwardAvailable: Boolean = false
-        private var opened = false
+        private var opened: Boolean = false
+
+        val isOpened: Boolean get() = opened
 
         init {
             session.setNavigationDelegate(object : GeckoSession.NavigationDelegate {
@@ -89,6 +106,8 @@ class GeckoEngine private constructor(
                     hasUserGesture: Boolean,
                 ) {
                     currentUri = url ?: BrowserEngine.HOME_URI
+                    BkcLogger.i(TAG, "onLocationChange: ${currentUri.take(160)}")
+                    BkcLogger.breadcrumb("nav -> ${currentUri.take(80)}")
                     listeners.forEach { it.onLocationChange(currentUri) }
                 }
 
@@ -106,6 +125,7 @@ class GeckoEngine private constructor(
                     session: GeckoSession,
                     request: GeckoSession.NavigationDelegate.LoadRequest,
                 ): GeckoResult<AllowOrDeny>? {
+                    BkcLogger.d(TAG, "onLoadRequest: ${request.uri.take(160)}")
                     listeners.forEach { it.onPageStart(request.uri) }
                     return null // null = ALLOW，遵循源码约定
                 }
@@ -117,6 +137,7 @@ class GeckoEngine private constructor(
                 }
 
                 override fun onPageStop(session: GeckoSession, success: Boolean) {
+                    BkcLogger.i(TAG, "onPageStop: success=$success url=${currentUri.take(120)}")
                     listeners.forEach { it.onPageStop(success) }
                 }
 
@@ -128,13 +149,21 @@ class GeckoEngine private constructor(
             session.setContentDelegate(object : GeckoSession.ContentDelegate {
                 override fun onTitleChange(session: GeckoSession, title: String?) {
                     currentTitle = title ?: ""
+                    BkcLogger.d(TAG, "onTitleChange: $currentTitle")
                     listeners.forEach { it.onTitleChange(currentTitle) }
+                }
+
+                override fun onCrash(session: GeckoSession) {
+                    // 内容进程崩溃：GeckoView 会重启渲染进程，记录现场便于诊断
+                    BkcLogger.e(TAG, "Content process CRASHED: $currentUri")
+                    BkcLogger.breadcrumb("CONTENT CRASH: ${currentUri.take(80)}")
                 }
             })
         }
 
-        private fun ensureOpened() {
+        internal fun ensureOpened() {
             if (!opened) {
+                BkcLogger.i(TAG, "session.open(runtime)")
                 session.open(runtime)
                 opened = true
             }
@@ -143,7 +172,17 @@ class GeckoEngine private constructor(
         override fun loadUri(uri: String) {
             ensureOpened()
             currentUri = uri
+            BkcLogger.i(TAG, "loadUri: ${uri.take(160)}")
+            BkcLogger.breadcrumb("load ${uri.take(80)}")
             session.loadUri(uri)
+        }
+
+        /** 首领不依赖超长 data URI，直接把 HTML 字符串交给 GeckoView（规避白屏/闪退）。 */
+        override fun loadHome(html: String) {
+            ensureOpened()
+            currentUri = BrowserEngine.HOME_URI
+            BkcLogger.i(TAG, "loadHome via Loader.data (${html.length} chars)")
+            session.load(GeckoSession.Loader().data(html, "text/html; charset=utf-8"))
         }
 
         override fun goBack() { if (opened) session.goBack() }
@@ -162,6 +201,7 @@ class GeckoEngine private constructor(
 
         override fun close() {
             if (opened) {
+                BkcLogger.i(TAG, "session.close")
                 session.close()
                 opened = false
             }

@@ -25,6 +25,9 @@
     <string name="menu_share">分享页面</string>
     <string name="menu_find">在页面中查找</string>
     <string name="menu_about">关于 BKC Browser</string>
+    <string name="menu_logs">日志与崩溃报告</string>
+    <string name="logs_empty">暂无日志文件</string>
+    <string name="logs_share">分享日志</string>
 
     <string name="newtab_title">欢迎使用 BKC Browser</string>
     <string name="newtab_subtitle">由 BKC 内核驱动</string>
