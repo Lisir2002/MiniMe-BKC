@@ -2,7 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    // AGP 9 内置 Kotlin 支持，不再需要 org.jetbrains.kotlin.android 插件
 }
 
 // 正式版分发密钥通过 local.properties 注入，绝不硬编码进仓库。
@@ -26,11 +26,15 @@ def releaseKeyPassword = prop("bkc.release.keyPassword") ?: releaseStorePassword
 
 android {
     namespace "com.bkc.browser"
-    compileSdk 35
+    // BKC 内核（GeckoView 163.0a1）要求 compileSdk ≥ 37.2、minSdk ≥ 26
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion "37.0.0"
 
     defaultConfig {
         applicationId "com.bkc.browser"
-        minSdk 24
+        minSdk 26
         targetSdk 35
         versionCode 1
         versionName "0.0.1-rc1"
@@ -64,7 +68,7 @@ android {
     }
 
     // GeckoView 通过 mozglue linker 直接 mmap native libraries，必须保持未压缩。
-    packagingOptions {
+    packaging {
         jniLibs {
             useLegacyPackaging = true
         }
@@ -73,10 +77,6 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {

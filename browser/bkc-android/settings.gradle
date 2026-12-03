@@ -1,5 +1,10 @@
 pluginManagement {
     repositories {
+        // 本地兜底仓库：代理网络不稳时用缓存补齐少量缺失 artifact
+        maven { url = uri("/tmp/gradle-fallback") }
+        // 本地缓存代理（curl 重试上游，绕开 JDK 代理 TLS 不稳）
+        maven { url = uri("http://127.0.0.1:8899/google") }
+        maven { url = uri("http://127.0.0.1:8899/central") }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -12,6 +17,11 @@ dependencyResolutionManagement {
         // BKC GeckoView AAR：由 MiniMe-BKC 源码构建后发布到 mavenLocal()
         // 详见 README「构建 BKC GeckoView AAR」一节
         mavenLocal()
+        // 本地兜底仓库（同上）
+        maven { url = uri("/tmp/gradle-fallback") }
+        // 本地缓存代理（同上）
+        maven { url = uri("http://127.0.0.1:8899/google") }
+        maven { url = uri("http://127.0.0.1:8899/central") }
         google()
         mavenCentral()
     }

@@ -32,19 +32,25 @@ cd browser/bkc-android
 # 产物：app/build/outputs/apk/release/app-release.apk
 ```
 
-## 构建链验证（诚实说明）
+## 构建链验证（已用真内核完成）
 
-本环境已安装 Android SDK（platform 35 / build-tools 35.0.0），并用一枚**占位 GeckoView AAR**（Mozilla 官方 161.0 arm64-v8a，仅用于编译期验证）跑通了完整 release 构建链：
+0.0.1-rc1 发布 APK 已用**本仓库源码完整交叉编译的真 BKC GeckoView AAR（arm64, 163.0a1）** 重编并验证：
 
-- `:app:minifyReleaseWithR8` 成功（映射表 18 MB），确认 R8 规则正确；
-- `:app:assembleRelease` 成功，产出 `app-release.apk`；
-- `apksigner verify` 通过，签名证书 SHA256 `745369d05e9f753b2e053afd96e3d30043a000532d922abfa73b04c2a5949835`，与正式密钥指纹一致；
-- 产物含 `lib/arm64-v8a/` native 库。
+- 内核构建：NDK r30 交叉编译 aarch64 Gecko（`mach build` 成功），产出 `geckoview-debug.aar` 并以 `org.mozilla.geckoview:geckoview:163.0a1` 发布到 `mavenLocal()`；
+- APK 内 `libxul.so` 指纹 `a6ff0ef2702d59f5…` 与内核构建产物逐一比对一致（208 MB，已剥离符号）；
+- `:app:minifyReleaseWithR8` 成功（R8 mapping 34 MB）；
+- `:app:assembleRelease` 成功，产出 `BKC-Browser-0.0.1-rc1.apk`（110 MB）；
+- `apksigner verify` 通过，签名证书 SHA256 `745369d05e9f753b2e053afd96e3d30043a000532d922abfa73b04c2a5949835`，与正式密钥指纹一致。
 
-期间修复了两个真实缺陷：Gradle 未显式加载 `local.properties` 导致签名不生效；GeckoView 可选依赖（GMS FIDO / Guava / snakeyaml）触发 R8 missing-class 告警。均已提交。
+期间修复的真实缺陷：
+
+1. Gradle 未显式加载 `local.properties` 导致签名不生效；
+2. GeckoView 可选依赖（GMS FIDO / Guava / snakeyaml）触发 R8 missing-class 告警；
+3. Gradle 配置缓存残留旧 compileSdk（35.0）导致 `android-35.0` 解析失败——已清理缓存并在 mozconfig 显式指定 NDK/SDK 工具链路径；
+4. 内核 AAR 依赖升级连锁要求：AGP 8.5.2 → **9.5.1**（`androidx.core 1.19.1` 要求 ≥9.1；AGP 9 内置 Kotlin，已移除独立 kotlin-android 插件、`packagingOptions`→`packaging`、移除 `kotlinOptions`）、Gradle 8.7 → **9.9.2**、Kotlin 1.9.24 → **2.4.21**、compileSdk 35 → **37.2**、minSdk 24 → **26**、build-tools 37.0.0；
+5. 环境代理不稳：新增本地 Maven 缓存代理（404 透传 + 5xx 重试）与 `/tmp/gradle-fallback` 兜底仓库（见 `settings.gradle`）。
 
 ## 已知限制
 
-- **本次验证用的占位 AAR 不是 BKC 内核**，因此验证产出的 APK 不作为 0.0.1-rc1 发布件。
-- 真正可安装的 0.0.1-rc1 APK 需用本仓库源码构建的 **BKC GeckoView AAR（arm64）** 重编：该 AAR 需 Android NDK + 完整 Gecko arm64 编译，耗时较长，留待具备 NDK 的环境执行。
-- 本 release tag 交付：源码、Firefox 官方方法压缩的内核产物（`kernel/libxul.so.xz` + `SHA256SUMS`）、R8 与正式签名配置、已验证的构建链与发布说明。
+- `settings.gradle` 中的本地兜底仓库 `/tmp/gradle-fallback` 与 `http://127.0.0.1:8899` 为本环境专用，正常网络环境下可删除。
+- 本 release tag 交付：源码、Firefox 官方方法压缩的内核产物（`kernel/libxul.so.xz` + `SHA256SUMS`）、真内核 APK（GitHub Release 附件）、R8 与正式签名配置、已验证的构建链与发布说明。
