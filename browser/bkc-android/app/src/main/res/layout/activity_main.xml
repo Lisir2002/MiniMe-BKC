@@ -14,64 +14,6 @@
         android:orientation="vertical"
         android:background="@color/bkc_surface">
 
-        <!-- 顶部搜索框：网址/搜索词 + 百度一下 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:orientation="horizontal"
-            android:background="@color/bkc_surface"
-            android:gravity="center_vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_browse_search"
-                android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="6dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_h_search"
-                    android:tint="@color/bkc_gray" />
-
-                <EditText
-                    android:id="@+id/urlBar"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@null"
-                    android:hint="@string/url_hint"
-                    android:imeOptions="actionGo"
-                    android:inputType="textUri"
-                    android:maxLines="1"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="8dp"
-                    android:textColor="@color/bkc_ink"
-                    android:textColorHint="@color/bkc_gray"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnSearchGo"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/bg_search_go"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/search_go"
-                android:textColor="@color/bkc_surface"
-                android:textAllCaps="false"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
         <!-- 分类标签行 -->
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -101,50 +43,6 @@
                     android:text="@string/cat_image" android:textColor="@color/bkc_gray" android:textSize="15sp" />
             </LinearLayout>
         </HorizontalScrollView>
-
-        <!-- AI 提问横幅 -->
-        <LinearLayout
-            android:id="@+id/aiBannerBrowse"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_ai_banner"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="12dp">
-
-            <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:src="@drawable/ic_h_ai_arrow" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="12dp"
-                android:text="@string/ai_banner_text"
-                android:textColor="@color/bkc_blue_deep"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnAiAsk"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_circle"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/ai_ask"
-                android:textColor="@color/bkc_ink"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
 
         <ProgressBar
             android:id="@+id/progress"
@@ -276,6 +174,22 @@
             android:layout_height="0dp"
             android:visibility="gone"
             android:orientation="horizontal">
+
+            <!-- 地址输入框保留 ID 供程序化搜索/历史回填使用，界面上由底部地址栏统一承载 -->
+            <EditText
+                android:id="@+id/urlBar"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:hint="@string/url_hint"
+                android:imeOptions="actionGo"
+                android:inputType="textUri"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/btnSearchGo"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:text="@string/search_go" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/tabRecycler"

@@ -39,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private val homeTabs = mutableSetOf<Long>()
     private var webMode = true
 
+    /** 最近一次用户输入的搜索词，切换引擎时复用，避免把上一引擎的 URL 当成关键词。 */
+    private var currentQuery: String = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // targetSdk 35 默认 edge-to-edge，内容会绘制到状态栏后面导致顶栏与状态栏重叠。
@@ -163,8 +166,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun navigate(input: String) {
         if (input.isBlank()) return
-        val uri = UrlUtils.resolve(input, data.searchEngine)
-        BkcLogger.breadcrumb("UI: navigate ${input.take(60)}")
+        val word = input.trim()
+        val uri = UrlUtils.resolve(word, data.searchEngine)
+        // 只有“搜索词”才更新 currentQuery；输入 URL 时保留上一次的搜索词。
+        if (!looksLikeUrl(word)) currentQuery = word
+        BkcLogger.breadcrumb("UI: navigate ${word.take(60)}")
         val tab = sessions.activeTab
         if (uri == BrowserEngine.HOME_URI) {
             if (tab != null) markHome(tab.id)
@@ -189,10 +195,8 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnMenu.setOnClickListener { openWindows() }
         binding.btnWindowsNav.setOnClickListener { openWindows() }
-        binding.navAddress.setOnClickListener { binding.urlBar.focusAndShowKeyboard() }
-
-        binding.btnSearchGo.setOnClickListener { navigate(binding.urlBar.text.toString()) }
-        binding.btnAiAsk.setOnClickListener { placeholder() }
+        // 顶部搜索组合与提问卡片已移除；底部地址栏点击后弹出输入框完成搜索/网址输入。
+        binding.navAddress.setOnClickListener { showAddressInput() }
 
         setupCategories()
         setupQuickEngines()
@@ -232,22 +236,77 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 用指定引擎搜索当前输入框里的词；无词则仅设为默认引擎。 */
+    /**
+     * 用指定引擎搜索“当前关键词”。
+     * 修复：此前直接取地址栏文本，而地址栏被回填为当前 URL，导致切换引擎时
+     * 把上一引擎的 search URL 当成关键词（如搜狗搜索“https://cn.bing.com/search?q=…”）。
+     */
     private fun searchWith(engine: SearchEngineDef) {
         data.searchEngine = engine.searchUrl
-        val word = binding.urlBar.text.toString().ifBlank {
-            binding.homeSearch.text.toString()
-        }.trim()
+        val word = currentSearchWord()
         if (word.isBlank()) {
-            Toast.makeText(this, getString(R.string.msg_engine_set, engine.label), Toast.LENGTH_SHORT).show()
+            showAddressInput(engine)
             return
         }
+        currentQuery = word
         BkcLogger.breadcrumb("UI: engine ${engine.key} search ${word.take(40)}")
         val uri = engine.buildQuery(word)
         val tab = sessions.activeTab
         if (tab != null) markWeb(tab.id)
         tab?.session?.loadUri(uri)
         showBrowse()
+    }
+
+    /** 关键词来源优先级：当前结果页 URL 解析 > 首页输入框 > 最近一次输入。 */
+    private fun currentSearchWord(): String {
+        val fromUrl = UrlUtils.extractSearchQuery(sessions.activeTab?.uri ?: "")
+        if (fromUrl.isNotBlank()) {
+            currentQuery = fromUrl
+            return fromUrl
+        }
+        val fromHome = binding.homeSearch.text.toString().trim()
+        if (fromHome.isNotBlank() && isHomeTab()) {
+            currentQuery = fromHome
+            return fromHome
+        }
+        return currentQuery.trim()
+    }
+
+    private fun looksLikeUrl(text: String): Boolean =
+        text.startsWith("http", true) || text.startsWith("about:", true) ||
+            text.startsWith("file:", true) || text.startsWith("data:", true) ||
+            text.startsWith("bkc:", true) ||
+            (text.contains(".") && !text.contains(" "))
+
+    /** 底部地址栏点击 / 无关键词时弹出输入框，替代已移除的顶部搜索组合。 */
+    private fun showAddressInput(engine: SearchEngineDef? = null) {
+        val input = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_GO
+            maxLines = 1
+            if (engine == null) setText(binding.urlBar.text)
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(
+                engine?.let { getString(R.string.msg_engine_set, it.label) }
+                    ?: getString(R.string.url_hint)
+            )
+            .setView(input)
+            .setPositiveButton(R.string.search_go) { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.isEmpty()) return@setPositiveButton
+                if (engine != null && !looksLikeUrl(text)) {
+                    currentQuery = text
+                    searchWith(engine)
+                } else {
+                    navigate(text)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        input.post { input.focusAndShowKeyboard() }
     }
 
     private fun android.widget.EditText.focusAndShowKeyboard() {

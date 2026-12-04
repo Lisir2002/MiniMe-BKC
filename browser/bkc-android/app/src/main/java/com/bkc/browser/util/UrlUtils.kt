@@ -1,6 +1,7 @@
 package com.bkc.browser.util
 
 import com.bkc.browser.engine.BrowserEngine
+import java.net.URLDecoder
 import java.net.URLEncoder
 
 /** URL 判定与搜索工具：地址栏输入 -> 可加载的 URI。 */
@@ -44,6 +45,44 @@ object UrlUtils {
     fun displayHost(uri: String): String = runCatching {
         java.net.URI(uri).host ?: uri
     }.getOrDefault(uri)
+
+    /**
+     * 从搜索结果页 URL 提取用户关键词，供切换搜索引擎时复用。
+     * 兼容六大引擎的 query 参数（q/wd/query/word/keyword/kw/text）与抖音的 path 形式。
+     * 若参数值本身是上一引擎的 URL（历史错误数据），最多再向内解析两层。
+     */
+    fun extractSearchQuery(uri: String): String = extractQuery(uri, 0)
+
+    private fun extractQuery(raw: String, depth: Int): String {
+        if (depth > 2) return ""
+        val uri = raw.trim()
+        if (uri.isEmpty() || uri == BrowserEngine.HOME_URI) return ""
+
+        // 抖音：https://www.douyin.com/search/关键词
+        DOUYIN_PATH.find(uri)?.let { return decodeQuery(it.groupValues[1]) }
+
+        val queryPart = uri.substringAfter('?', "")
+        if (queryPart.isEmpty()) return ""
+        for (param in queryPart.split('&')) {
+            val eq = param.indexOf('=')
+            if (eq <= 0) continue
+            val key = param.substring(0, eq).lowercase()
+            if (key !in QUERY_KEYS) continue
+            val value = decodeQuery(param.substring(eq + 1))
+            if (value.startsWith("http", true)) {
+                val nested = extractQuery(value, depth + 1)
+                if (nested.isNotBlank()) return nested
+            }
+            if (value.isNotBlank()) return value
+        }
+        return ""
+    }
+
+    private val QUERY_KEYS = setOf("q", "wd", "query", "word", "keyword", "kw", "text")
+    private val DOUYIN_PATH = Regex("douyin\\.com/search/([^?#]+)", RegexOption.IGNORE_CASE)
+
+    private fun decodeQuery(value: String): String =
+        runCatching { URLDecoder.decode(value.replace('+', ' '), "UTF-8") }.getOrDefault(value)
 
     private val DOMAIN_PATTERN = Regex(
         "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+(:\\d+)?(/.*)?$",
