@@ -1,25 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 品牌：琥珀铜（延续 BKC 设计语言） -->
-    <color name="bkc_amber">#C8863C</color>
-    <color name="bkc_amber_dark">#A86A28</color>
-    <color name="bkc_amber_light">#E4B27A</color>
+    <!-- 中性主体：黑白灰 -->
+    <color name="bkc_ink">#1C1C1E</color>
+    <color name="bkc_graphite">#48484A</color>
+    <color name="bkc_gray">#8E8E93</color>
+    <color name="bkc_line">#E5E5EA</color>
+    <color name="bkc_surface">#FFFFFF</color>
+    <color name="bkc_canvas">#F5F5F7</color>
+    <color name="bkc_scrim">#99000000</color>
 
-    <!-- 暖深灰中性（仪器外壳） -->
-    <color name="bkc_ink">#1C1A17</color>
-    <color name="bkc_slate">#2A2722</color>
-    <color name="bkc_slate_light">#3A362F</color>
-    <color name="bkc_line">#48433A</color>
+    <!-- 彩色点缀 -->
+    <color name="bkc_blue">#2F7CF6</color>
+    <color name="bkc_blue_deep">#1B5FD1</color>
+    <color name="bkc_blue_pale">#EBF3FF</color>
+    <color name="bkc_ai_from">#DFF1FF</color>
+    <color name="bkc_ai_to">#F4FAFF</color>
+    <color name="bkc_green">#34C759</color>
+    <color name="bkc_red">#FF453A</color>
+    <color name="bkc_orange">#FF9F0A</color>
+    <color name="bkc_cyan">#5AC8FA</color>
 
-    <!-- 纸张内容区 -->
-    <color name="bkc_paper">#FAF8F3</color>
-    <color name="bkc_paper_dim">#EDE9DF</color>
-    <color name="bkc_text">#26231E</color>
-    <color name="bkc_text_muted">#6E685C</color>
-
-    <!-- 语义色 -->
-    <color name="bkc_success">#5E8E5A</color>
-    <color name="bkc_warn">#C86A3C</color>
+    <!-- 兼容既有引用的语义映射 -->
+    <color name="bkc_amber">@color/bkc_blue</color>
+    <color name="bkc_amber_dark">@color/bkc_blue_deep</color>
+    <color name="bkc_amber_light">@color/bkc_blue_pale</color>
+    <color name="bkc_slate">@color/bkc_canvas</color>
+    <color name="bkc_slate_light">#EDEDF0</color>
+    <color name="bkc_paper">@color/bkc_surface</color>
+    <color name="bkc_paper_dim">@color/bkc_line</color>
+    <color name="bkc_text">@color/bkc_ink</color>
+    <color name="bkc_text_muted">@color/bkc_gray</color>
+    <color name="bkc_success">@color/bkc_green</color>
+    <color name="bkc_warn">@color/bkc_orange</color>
     <color name="bkc_white">#FFFFFF</color>
     <color name="bkc_transparent">#00000000</color>
 </resources>

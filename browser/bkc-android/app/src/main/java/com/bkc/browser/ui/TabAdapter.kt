@@ -44,7 +44,7 @@ class TabAdapter(
         )
         holder.title.setTextColor(
             holder.itemView.context.getColor(
-                if (active) R.color.bkc_paper else R.color.bkc_paper_dim,
+                if (active) R.color.bkc_text else R.color.bkc_gray,
             ),
         )
         holder.itemView.setOnClickListener { onSelect(tab.id) }

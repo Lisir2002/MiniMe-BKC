@@ -18,7 +18,7 @@
         android:maxLines="1"
         android:ellipsize="end"
         android:text="@string/action_new_tab"
-        android:textColor="@color/bkc_paper_dim"
+        android:textColor="@color/bkc_gray"
         android:textSize="13sp" />
 
     <ImageButton

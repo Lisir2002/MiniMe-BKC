@@ -1,14 +1,15 @@
 package com.bkc.browser.ui
 
 import android.content.Intent
-import android.net.Uri
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bkc.browser.BkcApplication
 import com.bkc.browser.R
@@ -20,7 +21,6 @@ import com.bkc.browser.log.BkcLogger
 import com.bkc.browser.session.SessionManager
 import com.bkc.browser.util.UrlUtils
 
-/** 浏览器主界面：地址栏、导航、标签栏、菜单，内容由 BKC GeckoView 承载。 */
 class MainActivity : AppCompatActivity() {
 
     private companion object {
@@ -33,6 +33,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var data: BrowserData
     private lateinit var tabAdapter: TabAdapter
 
+    private val homeTabs = mutableSetOf<Long>()
+    private var webMode = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -42,25 +45,50 @@ class MainActivity : AppCompatActivity() {
         data = BrowserData(this)
         sessions = SessionManager(engine)
 
-        // 内容区：GeckoView 是引擎提供的原生视图，动态注入
         binding.contentContainer.addView(engine.view)
 
         setupTabs()
         setupUrlBar()
         setupNavigation()
+        setupHome()
         setupMenu()
-        setupBookmark()
 
         sessions.addChangeListener { refreshTabs() }
 
-        // 冷启动保证至少一个标签；处理外部 VIEW intent
         val incoming = intent?.data?.toString()
         if (incoming != null && incoming.startsWith("http")) {
-            sessions.newTab(incoming, uiSessionListener)
+            sessions.newTab(incoming, uiSessionListener).also { markWeb(it.id) }
         } else {
-            sessions.newTab(UrlUtils.aboutHome(), uiSessionListener)
+            sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
         }
         BkcLogger.i(TAG, "MainActivity.onCreate done, tabs=${sessions.allTabs.size}")
+    }
+
+    private fun isHomeTab(): Boolean {
+        val tab = sessions.activeTab ?: return false
+        return tab.id in homeTabs || tab.uri == BrowserEngine.HOME_URI
+    }
+
+    private fun markHome(id: Long) { homeTabs.add(id) }
+    private fun markWeb(id: Long) { homeTabs.remove(id) }
+
+    private fun showHome() {
+        binding.browseLayer.visibility = View.GONE
+        binding.homeLayer.visibility = View.VISIBLE
+        binding.searchLayer.visibility = View.VISIBLE
+        binding.homeTabCount.text = sessions.allTabs.size.toString()
+        closeMenu()
+    }
+
+    private fun showBrowse() {
+        binding.homeLayer.visibility = View.GONE
+        binding.searchLayer.visibility = View.GONE
+        binding.browseLayer.visibility = View.VISIBLE
+        closeMenu()
+    }
+
+    private fun syncLayer() {
+        if (isHomeTab()) showHome() else showBrowse()
     }
 
     private fun setupTabs() {
@@ -74,7 +102,9 @@ class MainActivity : AppCompatActivity() {
         binding.tabRecycler.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         binding.tabRecycler.adapter = tabAdapter
-        binding.btnNewTab.setOnClickListener { sessions.newTab(UrlUtils.aboutHome(), uiSessionListener) }
+        binding.btnNewTab.setOnClickListener {
+            sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
+        }
     }
 
     private fun refreshTabs() {
@@ -88,26 +118,40 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnBack.isEnabled = active?.session?.canGoBack == true
         binding.btnForward.isEnabled = active?.session?.canGoForward == true
+        syncLayer()
     }
 
     private fun setupUrlBar() {
+        val go = { view: android.widget.TextView ->
+            navigate(view.text.toString())
+            view.clearFocus()
+        }
         binding.urlBar.setOnEditorActionListener { view, actionId, event ->
             val isGo = actionId == EditorInfo.IME_ACTION_GO ||
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
-            if (isGo) {
-                navigate(view.text.toString())
-                view.clearFocus()
-                true
-            } else {
-                false
-            }
+            if (isGo) { go(view); true } else false
+        }
+        binding.homeSearch.setOnEditorActionListener { view, actionId, event ->
+            val isGo = actionId == EditorInfo.IME_ACTION_GO ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isGo) { go(view); true } else false
         }
     }
 
     private fun navigate(input: String) {
+        if (input.isBlank()) return
         val uri = UrlUtils.resolve(input, data.searchEngine)
         BkcLogger.breadcrumb("UI: navigate ${input.take(60)}")
-        sessions.activeTab?.session?.loadUri(uri)
+        val tab = sessions.activeTab
+        if (uri == BrowserEngine.HOME_URI) {
+            if (tab != null) markHome(tab.id)
+            tab?.session?.loadHome(UrlUtils.homeHtml())
+            showHome()
+        } else {
+            if (tab != null) markWeb(tab.id)
+            tab?.session?.loadUri(uri)
+            showBrowse()
+        }
     }
 
     private fun setupNavigation() {
@@ -116,20 +160,30 @@ class MainActivity : AppCompatActivity() {
         binding.btnReload.setOnClickListener { sessions.activeTab?.session?.reload() }
         binding.btnHome.setOnClickListener {
             BkcLogger.breadcrumb("UI: home button")
+            sessions.activeTab?.let { markHome(it.id) }
             sessions.activeTab?.session?.loadHome(UrlUtils.homeHtml())
+            showHome()
         }
+        binding.btnMenu.setOnClickListener { showMenu() }
     }
 
-    /** UI 关注的会话事件：进度条、导航按钮、历史记录。每个新标签共享同一监听。 */
     private val uiSessionListener = object : SessionListener {
         override fun onProgress(progress: Int) {
             binding.progress.progress = progress
             binding.progress.visibility =
-                if (progress in 1..99) android.view.View.VISIBLE else android.view.View.GONE
+                if (progress in 1..99) View.VISIBLE else View.GONE
+        }
+
+        override fun onLocationChange(uri: String) {
+            val tab = sessions.activeTab ?: return
+            if (uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("file://")) {
+                markWeb(tab.id)
+                showBrowse()
+            }
         }
 
         override fun onPageStop(success: Boolean) {
-            binding.progress.visibility = android.view.View.GONE
+            binding.progress.visibility = View.GONE
             if (!success) Toast.makeText(this@MainActivity, R.string.msg_error_load, Toast.LENGTH_SHORT).show()
             sessions.activeTab?.let { data.addHistory(it.title, it.uri) }
         }
@@ -164,38 +218,87 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun setupMenu() {
-        binding.btnMenu.setOnClickListener { showMenu() }
+    private fun setupHome() {
+        updateMode(true)
+        binding.tvModeWeb.setOnClickListener { updateMode(true) }
+        binding.tvModeAi.setOnClickListener { updateMode(false) }
+
+        binding.btnHomeMenu.setOnClickListener { openMenu() }
+        binding.btnTabSwitch.setOnClickListener { showWindowList() }
+
+        binding.btnVoice.setOnClickListener {
+            Toast.makeText(this, R.string.msg_voice_search, Toast.LENGTH_SHORT).show()
+        }
+        binding.btnCamera.setOnClickListener {
+            Toast.makeText(this, R.string.msg_camera_search, Toast.LENGTH_SHORT).show()
+        }
     }
 
-    private fun showMenu() {
-        val items = arrayOf(
-            getString(R.string.menu_new_tab),
-            getString(R.string.menu_bookmarks),
-            getString(R.string.menu_history),
-            getString(R.string.menu_downloads),
-            getString(R.string.menu_settings),
-            getString(R.string.menu_share),
-            getString(R.string.menu_logs),
-            getString(R.string.menu_about),
+    private fun modeIcon(active: Boolean): Drawable? =
+        if (active) ContextCompat.getDrawable(this, R.drawable.ic_h_search) else null
+
+    private fun updateMode(web: Boolean) {
+        webMode = web
+        binding.tvModeWeb.setTextColor(
+            ContextCompat.getColor(this, if (web) R.color.bkc_blue else R.color.bkc_gray)
         )
+        binding.tvModeAi.setTextColor(
+            ContextCompat.getColor(this, if (web) R.color.bkc_gray else R.color.bkc_blue)
+        )
+        val d = modeIcon(web)
+        d?.setBounds(0, 0, 24, 24)
+        binding.tvModeWeb.setCompoundDrawables(d, null, null, null)
+    }
+
+    private fun showWindowList() {
+        val tabs = sessions.allTabs
+        val labels = tabs.mapIndexed { i, t -> "${i + 1}. ${t.title}" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(R.string.action_menu)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> sessions.newTab(UrlUtils.aboutHome(), uiSessionListener)
-                    1 -> showBookmarks()
-                    2 -> showHistory()
-                    3 -> showDownloads()
-                    4 -> showSettings()
-                    5 -> shareCurrent()
-                    6 -> showLogs()
-                    7 -> showAbout()
-                    else -> { }
-                }
-            }
+            .setTitle(R.string.home_item_windows)
+            .setItems(labels) { _, which -> sessions.switchToId(tabs[which].id) }
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
+
+    private fun setupMenu() {
+        binding.menuScrim.setOnClickListener { closeMenu() }
+        binding.btnSheetCollapse.setOnClickListener { closeMenu() }
+
+        binding.itemDownload.setOnClickListener { closeMenu(); showDownloads() }
+        binding.itemFavorite.setOnClickListener { closeMenu(); showFavorite() }
+        binding.itemVideo.setOnClickListener { closeMenu(); placeholder() }
+        binding.itemNovel.setOnClickListener { closeMenu(); placeholder() }
+        binding.itemTools.setOnClickListener { closeMenu(); placeholder() }
+        binding.itemIncognito.setOnClickListener { closeMenu(); placeholder() }
+        binding.itemSaved.setOnClickListener { closeMenu(); showBookmarks() }
+        binding.itemWindows.setOnClickListener { closeMenu(); showWindowList() }
+        binding.itemNight.setOnClickListener { closeMenu(); placeholder() }
+        binding.itemExit.setOnClickListener { closeMenu(); finish() }
+
+        binding.btnSettings.setOnClickListener { closeMenu(); showSettings() }
+        binding.btnSheetShare.setOnClickListener { closeMenu(); shareCurrent() }
+        binding.btnSheetRefresh.setOnClickListener { closeMenu(); sessions.activeTab?.session?.reload() }
+        binding.aiBanner.setOnClickListener { closeMenu(); navigate("AI 搜索") }
+    }
+
+    private fun placeholder() {
+        Toast.makeText(this, R.string.msg_placeholder, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openMenu() {
+        binding.menuTabCount.text = sessions.allTabs.size.toString()
+        binding.menuScrim.visibility = View.VISIBLE
+        binding.menuExtras.visibility = View.VISIBLE
+        binding.menuSheet.visibility = View.VISIBLE
+    }
+
+    private fun closeMenu() {
+        binding.menuScrim.visibility = View.GONE
+        binding.menuExtras.visibility = View.GONE
+        binding.menuSheet.visibility = View.GONE
+    }
+
+    private fun showMenu() { openMenu() }
 
     private fun showListDialog(title: String, entries: List<Pair<String, String>>, emptyMsg: String, onPick: (String) -> Unit) {
         if (entries.isEmpty()) {
@@ -210,31 +313,64 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showFavorite() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.home_item_favorite)
+            .setItems(arrayOf(getString(R.string.action_bookmarks), getString(R.string.action_history))) { _, which ->
+                if (which == 0) showBookmarks() else showHistory()
+            }
+            .show()
+    }
+
     private fun showBookmarks() {
         val entries = data.bookmarks.map { it.title to it.url }
         showListDialog(getString(R.string.action_bookmarks), entries, getString(R.string.empty_bookmarks)) { url ->
+            sessions.activeTab?.let { markWeb(it.id) }
             sessions.activeTab?.session?.loadUri(url)
+            showBrowse()
         }
     }
 
     private fun showHistory() {
         val entries = data.history.map { it.title to it.url }
         showListDialog(getString(R.string.action_history), entries, getString(R.string.empty_history)) { url ->
+            sessions.activeTab?.let { markWeb(it.id) }
             sessions.activeTab?.session?.loadUri(url)
+            showBrowse()
         }
     }
 
     private fun showDownloads() {
         val entries = data.downloads.map { it.name to it.url }
         showListDialog(getString(R.string.action_downloads), entries, getString(R.string.empty_downloads)) { url ->
+            sessions.activeTab?.let { markWeb(it.id) }
             sessions.activeTab?.session?.loadUri(url)
+            showBrowse()
         }
     }
 
     private fun showSettings() {
-        val engines = arrayOf("Bing", "Google", "DuckDuckGo")
+        val items = arrayOf(
+            getString(R.string.settings_search_engine),
+            getString(R.string.menu_logs),
+            getString(R.string.settings_about),
+        )
         AlertDialog.Builder(this)
             .setTitle(R.string.action_settings)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> showEnginePicker()
+                    1 -> showLogs()
+                    else -> showAbout()
+                }
+            }
+            .show()
+    }
+
+    private fun showEnginePicker() {
+        val engines = arrayOf("Bing", "Google", "DuckDuckGo")
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_search_engine)
             .setItems(engines) { _, which ->
                 val base = when (which) {
                     0 -> BrowserData.DEFAULT_SEARCH
@@ -244,11 +380,9 @@ class MainActivity : AppCompatActivity() {
                 data.searchEngine = base
                 Toast.makeText(this, "已设置: ${engines[which]}", Toast.LENGTH_SHORT).show()
             }
-            .setNeutralButton(R.string.settings_about) { _, _ -> showAbout() }
             .show()
     }
 
-    /** 展示外部日志目录中的文件，点击任一即可分享（便于用户取走崩溃日志）。 */
     private fun showLogs() {
         val files = BkcLogger.logFiles()
         val dir = BkcLogger.logDirectory()?.absolutePath ?: "(unavailable)"
@@ -300,8 +434,12 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (binding.menuScrim.visibility == View.VISIBLE) {
+            closeMenu()
+            return
+        }
         val session = sessions.activeTab?.session
-        if (session?.canGoBack == true) {
+        if (!isHomeTab() && session?.canGoBack == true) {
             session.goBack()
         } else {
             super.onBackPressed()

@@ -51,4 +51,25 @@
     <string name="msg_bookmark_removed">已移除书签</string>
     <string name="msg_download_started">开始下载</string>
     <string name="msg_error_load">加载失败</string>
+
+    <string name="home_mode_web">全网搜</string>
+    <string name="home_mode_ai">Ai搜索</string>
+    <string name="home_ai_title">有问题，随时问</string>
+    <string name="home_ai_sub">搜索、写作、画图、聊天都可以</string>
+    <string name="home_weather_temp">23°</string>
+    <string name="home_weather_air">空气优</string>
+    <string name="home_weather_loc">东莞市 阵雨</string>
+    <string name="home_item_download">下载管理</string>
+    <string name="home_item_favorite">收藏/历史</string>
+    <string name="home_item_video">我的视频</string>
+    <string name="home_item_novel">免费小说</string>
+    <string name="home_item_tools">工具箱</string>
+    <string name="home_item_incognito">无痕浏览</string>
+    <string name="home_item_saved">收藏网址</string>
+    <string name="home_item_windows">窗口</string>
+    <string name="home_item_night">夜间模式</string>
+    <string name="home_item_exit">退出</string>
+    <string name="msg_placeholder">功能建设中</string>
+    <string name="msg_voice_search">语音搜索</string>
+    <string name="msg_camera_search">拍照搜索</string>
 </resources>
