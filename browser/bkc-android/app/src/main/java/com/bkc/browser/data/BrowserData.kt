@@ -78,6 +78,6 @@ class BrowserData(context: Context) {
     companion object {
         private const val MAX_HISTORY = 500
         private const val MAX_DOWNLOADS = 200
-        const val DEFAULT_SEARCH = "https://www.bing.com/search?q="
+        const val DEFAULT_SEARCH = "https://cn.bing.com/search?q="
     }
 }

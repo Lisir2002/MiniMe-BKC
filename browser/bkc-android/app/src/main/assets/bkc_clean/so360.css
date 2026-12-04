@@ -1,0 +1,13 @@
+/* 360 搜索：结果页“下载360搜索APP”推广位 */
+.app-down,
+.app-download,
+.download-bar,
+#downloadApp,
+.so-download,
+[class*="downloadapp" i],
+[class*="appdownload" i] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}

@@ -73,7 +73,7 @@
     <string name="msg_voice_search">语音搜索</string>
     <string name="msg_camera_search">拍照搜索</string>
 
-    <string name="search_go">百度一下</string>
+    <string name="search_go">搜索</string>
     <string name="nav_windows">多窗口</string>
     <string name="cat_comprehensive">综合</string>
     <string name="cat_notes">笔记</string>
@@ -81,11 +81,13 @@
     <string name="cat_image">图片</string>
     <string name="ai_banner_text">有什么不懂的，我帮你</string>
     <string name="ai_ask">提问</string>
+    <string name="q_so360">360搜索</string>
     <string name="q_baidu">百度</string>
-    <string name="q_mita">秘塔AI</string>
-    <string name="q_douyin">抖音搜索</string>
-    <string name="q_quark">夸克</string>
-    <string name="q_translate">翻译</string>
+    <string name="q_douyin">抖音</string>
+    <string name="q_bing">Bing</string>
+    <string name="q_sogou">搜狗</string>
+    <string name="q_google">谷歌</string>
+    <string name="msg_engine_set">已设为默认：%1$s</string>
     <string name="windows_title">本机标签页</string>
     <string name="windows_other">其他</string>
     <string name="win_clear">清空窗口</string>

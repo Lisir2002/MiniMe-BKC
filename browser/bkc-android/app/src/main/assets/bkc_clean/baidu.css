@@ -1,0 +1,16 @@
+/* 百度：结果页顶部/底部“下载百度APP”横幅、cb 推广位 */
+#s-top-left .s-top-loginbtn,
+.s-top-download,
+.s-download-app,
+#page-download,
+.download-app-bar,
+.s-app-guide,
+.cb-download,
+[class*="s-download" i],
+[class*="app-guide" i],
+[id*="download-bar" i] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}

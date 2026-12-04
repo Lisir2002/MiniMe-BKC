@@ -1,0 +1,22 @@
+/* BKC Clean：通用引导下载 App 组件隐藏规则。
+   只针对明确的“下载/打开 App”推广容器，避免误伤正常搜索结果。 */
+[class*="downloadapp" i],
+[class*="download-app" i],
+[class*="download_app" i],
+[class*="appdownload" i],
+[class*="app-download" i],
+[class*="openapp" i],
+[class*="open-app" i],
+[id*="downloadapp" i],
+[id*="download-app" i],
+[id*="appdownload" i],
+[id*="app-download" i],
+[id*="openapp" i] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}

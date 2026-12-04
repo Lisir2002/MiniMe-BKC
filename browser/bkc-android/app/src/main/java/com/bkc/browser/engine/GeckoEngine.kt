@@ -78,7 +78,28 @@ class GeckoEngine private constructor(
                 .build()
             val runtime = GeckoRuntime.create(context, settings)
             BkcLogger.i(TAG, "GeckoRuntime created")
+            installCleanExtension(runtime)
             return GeckoEngine(context, runtime)
+        }
+
+        /**
+         * 安装内置 content-script 扩展：逐引擎隐藏搜索结果页里的“引导下载 App”组件。
+         * ensureBuiltIn 必须在 Gecko handler thread 调用，这里用 try/catch 兜底，
+         * 任何失败都不影响内核启动，避免回归已修复的闪退问题。
+         */
+        private fun installCleanExtension(runtime: GeckoRuntime) {
+            try {
+                val location = "resource://android/assets/bkc_clean/"
+                runtime.webExtensionController
+                    .ensureBuiltIn(location, "bkc-clean@bkc.browser")
+                    .accept(
+                        { BkcLogger.i(TAG, "clean extension installed") },
+                        { e -> BkcLogger.w(TAG, "clean extension install failed: ${e?.message}") },
+                    )
+                BkcLogger.i(TAG, "clean extension install requested")
+            } catch (t: Throwable) {
+                BkcLogger.w(TAG, "clean extension install error: ${t.message}")
+            }
         }
     }
 

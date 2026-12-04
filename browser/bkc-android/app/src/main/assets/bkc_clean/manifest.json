@@ -1,0 +1,55 @@
+{
+  "manifest_version": 2,
+  "name": "BKC Clean Search",
+  "version": "1.0",
+  "description": "Remove in-page App download prompts from search engines.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bkc-clean@bkc.browser"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.baidu.com/*", "*://*.baidu.cn/*"],
+      "css": ["common.css", "baidu.css"],
+      "js": ["common.js", "baidu.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.bing.com/*", "*://*.bing.com.cn/*", "*://cn.bing.com/*"],
+      "css": ["common.css", "bing.css"],
+      "js": ["common.js", "bing.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.sogou.com/*"],
+      "css": ["common.css", "sogou.css"],
+      "js": ["common.js", "sogou.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.so.com/*", "*://*.360.cn/*", "*://*.3600.cn/*", "*://*.haosou.com/*"],
+      "css": ["common.css", "so360.css"],
+      "js": ["common.js", "so360.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.google.com/*", "*://*.google.com.hk/*"],
+      "css": ["common.css", "google.css"],
+      "js": ["common.js", "google.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.douyin.com/*", "*://*.iesdouyin.com/*"],
+      "css": ["common.css", "douyin.css"],
+      "js": ["common.js", "douyin.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+/* 谷歌：搜索页“获取 Google 应用”推广条 */
+.gknEec,
+[class*="app-promo" i],
+[class*="install-app" i],
+[aria-label*="Get the Google app" i] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}

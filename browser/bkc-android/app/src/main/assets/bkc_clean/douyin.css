@@ -1,0 +1,15 @@
+/* 抖音搜索：网页版强制“下载抖音APP/打开App”遮罩与横幅 */
+.download-panel,
+.app-open-guide,
+.open-app-mask,
+.web-download-bar,
+#downloadApp,
+[class*="downloadapp" i],
+[class*="appdownload" i],
+[class*="openapp" i],
+[class*="app-guide" i] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}

@@ -1,0 +1,18 @@
+/* 必应：结果页底部“微软必应…点击下载”横幅、App 推广条 */
+.b_appPromo,
+.b_appBanner,
+.b_appDownload,
+#b_appPromo,
+#appDownload,
+.b_promo,
+.b_hpPromo,
+.sb_app,
+[class*="appdownload" i],
+[class*="app-promo" i],
+[class*="apppromo" i],
+[id*="appdownload" i] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}

@@ -19,6 +19,8 @@ import com.bkc.browser.engine.BrowserEngine
 import com.bkc.browser.engine.SessionListener
 import com.bkc.browser.log.BkcLogger
 import com.bkc.browser.session.SessionManager
+import com.bkc.browser.util.SearchEngineDef
+import com.bkc.browser.util.SearchEngines
 import com.bkc.browser.util.UrlUtils
 
 class MainActivity : AppCompatActivity() {
@@ -39,6 +41,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // targetSdk 35 默认 edge-to-edge，内容会绘制到状态栏后面导致顶栏与状态栏重叠。
+        // 显式让 DecorView 为系统栏预留空间，顶栏不再压住状态栏时间/电量。
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -207,11 +212,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupQuickEngines() {
-        binding.qBaidu.setOnClickListener { navigate(binding.urlBar.text.toString()) }
-        binding.qMita.setOnClickListener { placeholder() }
-        binding.qDouyin.setOnClickListener { placeholder() }
-        binding.qQuark.setOnClickListener { placeholder() }
-        binding.qTranslate.setOnClickListener { placeholder() }
+        // 六个入口顺序与 SearchEngines.ALL 一致：360 / 百度 / 抖音 / Bing / 搜狗 / 谷歌
+        val views = listOf(
+            binding.qSo360, binding.qBaidu, binding.qDouyin,
+            binding.qBing, binding.qSogou, binding.qGoogle,
+        )
+        views.forEachIndexed { index, view ->
+            val engine = SearchEngines.ALL[index]
+            view.setOnClickListener { searchWith(engine) }
+        }
+    }
+
+    /** 用指定引擎搜索当前输入框里的词；无词则仅设为默认引擎。 */
+    private fun searchWith(engine: SearchEngineDef) {
+        data.searchEngine = engine.searchUrl
+        val word = binding.urlBar.text.toString().ifBlank {
+            binding.homeSearch.text.toString()
+        }.trim()
+        if (word.isBlank()) {
+            Toast.makeText(this, getString(R.string.msg_engine_set, engine.label), Toast.LENGTH_SHORT).show()
+            return
+        }
+        BkcLogger.breadcrumb("UI: engine ${engine.key} search ${word.take(40)}")
+        val uri = engine.buildQuery(word)
+        val tab = sessions.activeTab
+        if (tab != null) markWeb(tab.id)
+        tab?.session?.loadUri(uri)
+        showBrowse()
     }
 
     private fun android.widget.EditText.focusAndShowKeyboard() {
@@ -462,18 +489,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showEnginePicker() {
-        val engines = arrayOf("Bing", "Google", "DuckDuckGo")
+        val engines = SearchEngines.ALL
+        val labels = engines.map { it.label }.toTypedArray()
+        val current = SearchEngines.keyOf(data.searchEngine)
+        val checked = engines.indexOfFirst { it.key == current }.coerceAtLeast(0)
         AlertDialog.Builder(this)
             .setTitle(R.string.settings_search_engine)
-            .setItems(engines) { _, which ->
-                val base = when (which) {
-                    0 -> BrowserData.DEFAULT_SEARCH
-                    1 -> "https://www.google.com/search?q="
-                    else -> "https://duckduckgo.com/?q="
-                }
-                data.searchEngine = base
-                Toast.makeText(this, "已设置: ${engines[which]}", Toast.LENGTH_SHORT).show()
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                data.searchEngine = engines[which].searchUrl
+                Toast.makeText(this, getString(R.string.msg_engine_set, engines[which].label), Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
             }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
