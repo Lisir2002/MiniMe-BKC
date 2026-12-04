@@ -104,10 +104,26 @@ class MainActivity : AppCompatActivity() {
         binding.searchLayer.visibility = View.GONE
         binding.browseLayer.visibility = View.VISIBLE
         closeMenu()
+        updateEngineBar(sessions.activeTab?.uri)
+    }
+
+    /**
+     * 引擎快捷栏只在“搜索引擎结果页”显示。
+     * 点进具体结果网页后，即使仍在 browseLayer，也隐藏这一行，把空间还给内容。
+     */
+    private fun updateEngineBar(uri: String?) {
+        binding.engineBar.visibility =
+            if (SearchEngines.isSearchResultsPage(uri)) View.VISIBLE else View.GONE
     }
 
     private fun syncLayer() {
-        if (isHomeTab()) showHome() else showBrowse()
+        if (isHomeTab()) {
+            showHome()
+            updateEngineBar(null)
+        } else {
+            showBrowse()
+            updateEngineBar(sessions.activeTab?.uri)
+        }
     }
 
     private fun setupTabs() {
@@ -327,6 +343,8 @@ class MainActivity : AppCompatActivity() {
             if (uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("file://")) {
                 markWeb(tab.id)
                 showBrowse()
+                // 搜索结果页显示引擎栏，进入具体结果网页则隐藏
+                updateEngineBar(uri)
             }
         }
 

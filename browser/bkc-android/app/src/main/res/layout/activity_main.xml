@@ -60,13 +60,15 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- 底部搜索引擎快捷栏 -->
+        <!-- 底部搜索引擎快捷栏：仅在搜索引擎结果页显示，进入具体结果网页时隐藏 -->
         <LinearLayout
+            android:id="@+id/engineBar"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:background="@color/bkc_surface"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:visibility="gone">
 
             <LinearLayout android:id="@+id/qSo360" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"

@@ -7,7 +7,7 @@
   window.__bkcCleanInstalled = true;
 
   // 强结构特征：class/id 里明确是 app 下载/推广/浮层的组件
-  var STRONG_FEATURE = /(^|[^a-z])(downloadapp|appdownload|download-app|app-download|openapp|open-app|appguide|app-guide|appbanner|app-banner|apppromo|app-promo|downloadbar|download-bar|appdl|qb-download|qbdownload|download-banner|downloadbanner|callapp|call-app|guidedownload|guide-download|app-launch|applaunch)([^a-z]|$)/i;
+  var STRONG_FEATURE = /(^|[^a-z])(downloadapp|appdownload|download-app|app-download|openapp|open-app|appguide|app-guide|appbanner|app-banner|apppromo|app-promo|downloadbar|download-bar|appdl|qb-download|qbdownload|download-banner|downloadbanner|callapp|call-app|guidedownload|guide-download|app-launch|applaunch|sacs|promotebing|bingapp)([^a-z]|$)/i;
 
   // 明确的“引导下载/打开 App”文案
   var STRONG_TEXT = [
@@ -22,7 +22,12 @@
     /打开.{0,12}(浏览器|app|客户端)/i,
     /立即打开/i,
     /搜更多有用(内容|资料)/i,
-    /下载.{0,12}(浏览器|客户端)/i
+    /下载.{0,12}(浏览器|客户端)/i,
+    // 实抓必应：“微软必应 / 智能精准匹配内容，无痕搜索 / 点击下载”
+    /点击下载/i,
+    /无痕搜索/i,
+    /智能精准匹配/i,
+    /微软必应/i
   ];
 
   function hasStrongFeature(el) {
@@ -49,7 +54,7 @@
   }
 
   // 兜底：浮动定位（fixed/absolute）+ 强引导文案，覆盖服务端下发且 class 无规律的节点。
-  var FLOAT_TEXT = /(打开.{0,12}(浏览器|app|客户端)|立即打开|搜更多有用(内容|资料)|下载.{0,12}(客户端|浏览器)|在.{0,8}(app|客户端)中打开)/i;
+  var FLOAT_TEXT = /(打开.{0,12}(浏览器|app|客户端)|立即打开|搜更多有用(内容|资料)|下载.{0,12}(客户端|浏览器)|在.{0,8}(app|客户端)中打开|点击下载|无痕搜索|智能精准匹配|微软必应)/i;
   function isFloatingPrompt(el) {
     if (!el || el.nodeType !== 1) return false;
     var tag = el.tagName.toLowerCase();

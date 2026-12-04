@@ -1,8 +1,8 @@
 /* 必应定向清理：截图中“微软必应…点击下载”横幅 */
 (function () {
   'use strict';
-  var FEATURE = /(b_app|appdownload|downloadapp|app-promo|apppromo|appbanner|app-banner|download)/i;
-  var TEXT = /(点击下载|立即下载|下载必应|微软必应.{0,20}下载|下载APP|打开必应)/i;
+  var FEATURE = /(b_app|appdownload|downloadapp|app-promo|apppromo|appbanner|app-banner|download|sacs|promotebing|bingapp)/i;
+  var TEXT = /(点击下载|立即下载|下载必应|微软必应|无痕搜索|智能精准匹配|下载APP|打开必应|有求必应)/i;
   function sweep() {
     var nodes = document.querySelectorAll('div,section,aside,footer,a,button');
     for (var i = 0; i < nodes.length; i++) {
