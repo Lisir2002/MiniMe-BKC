@@ -7,7 +7,7 @@
   window.__bkcCleanInstalled = true;
 
   // 强结构特征：class/id 里明确是 app 下载/推广/浮层的组件
-  var STRONG_FEATURE = /(^|[^a-z])(downloadapp|appdownload|download-app|app-download|openapp|open-app|appguide|app-guide|appbanner|app-banner|apppromo|app-promo|downloadbar|download-bar|appdl)([^a-z]|$)/i;
+  var STRONG_FEATURE = /(^|[^a-z])(downloadapp|appdownload|download-app|app-download|openapp|open-app|appguide|app-guide|appbanner|app-banner|apppromo|app-promo|downloadbar|download-bar|appdl|qb-download|qbdownload|download-banner|downloadbanner|callapp|call-app|guidedownload|guide-download|app-launch|applaunch)([^a-z]|$)/i;
 
   // 明确的“引导下载/打开 App”文案
   var STRONG_TEXT = [
@@ -17,7 +17,12 @@
     /download\s*(the\s*)?app/i,
     /open\s*(in\s*)?(the\s*)?app/i,
     /get\s*the\s*app/i,
-    /app\s*下载/i
+    /app\s*下载/i,
+    // 实抓搜狗：“打开QQ浏览器，搜更多有用内容 / 立即打开”
+    /打开.{0,12}(浏览器|app|客户端)/i,
+    /立即打开/i,
+    /搜更多有用(内容|资料)/i,
+    /下载.{0,12}(浏览器|客户端)/i
   ];
 
   function hasStrongFeature(el) {
@@ -43,6 +48,22 @@
     return hasStrongFeature(el) && hasStrongText(el);
   }
 
+  // 兜底：浮动定位（fixed/absolute）+ 强引导文案，覆盖服务端下发且 class 无规律的节点。
+  var FLOAT_TEXT = /(打开.{0,12}(浏览器|app|客户端)|立即打开|搜更多有用(内容|资料)|下载.{0,12}(客户端|浏览器)|在.{0,8}(app|客户端)中打开)/i;
+  function isFloatingPrompt(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var tag = el.tagName.toLowerCase();
+    if (tag === 'html' || tag === 'body' || tag === 'main' || tag === 'article') return false;
+    var txt = (el.innerText || el.textContent || '').trim();
+    if (!txt || txt.length > 100 || !FLOAT_TEXT.test(txt)) return false;
+    try {
+      var cs = window.getComputedStyle(el);
+      return cs.position === 'fixed' || cs.position === 'absolute';
+    } catch (e) {
+      return false;
+    }
+  }
+
   function hide(el) {
     el.style.setProperty('display', 'none', 'important');
     el.setAttribute('data-bkc-clean', '1');
@@ -52,7 +73,7 @@
     var nodes = document.querySelectorAll('div,section,aside,header,footer,span,a,button');
     for (var i = 0; i < nodes.length; i++) {
       // 关键：只对“是引导下载”的元素执行隐藏（此前此处判断写反，导致整页空白）
-      if (isDownloadPrompt(nodes[i])) hide(nodes[i]);
+      if (isDownloadPrompt(nodes[i]) || isFloatingPrompt(nodes[i])) hide(nodes[i]);
     }
   }
 

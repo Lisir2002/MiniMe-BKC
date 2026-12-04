@@ -1,4 +1,13 @@
-/* 搜狗：结果页“下载搜狗搜索APP”横幅 */
+/* 搜狗：结果页“下载搜狗搜索APP / 打开QQ浏览器”横幅。
+   实抓 DOM：<div class="qb-download-banner-non-share">…立即打开…</div>
+   由服务端直接输出，用精确选择器在渲染前隐藏。 */
+.qb-download-banner-non-share,
+.qb-download-banner,
+.qb-download-logo,
+.qb-download-text,
+.qb-download-text-right,
+[class*="qb-download" i],
+[id*="qb-download" i],
 .download-app,
 .app-download,
 #downloadApp,
@@ -7,6 +16,11 @@
 [class*="appdownload" i] {
   display: none !important;
   visibility: hidden !important;
+  opacity: 0 !important;
   height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   overflow: hidden !important;
+  pointer-events: none !important;
 }

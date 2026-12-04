@@ -1,8 +1,8 @@
 /* 搜狗定向清理 */
 (function () {
   'use strict';
-  var FEATURE = /(downloadapp|appdownload|download-app|app-download|appguide|app-guide|sogou-app)/i;
-  var TEXT = /(下载搜狗|搜狗APP|搜狗App|立即下载|下载客户端|打开搜狗APP)/i;
+  var FEATURE = /(downloadapp|appdownload|download-app|app-download|appguide|app-guide|sogou-app|qb-download|qbdownload|download-banner|downloadbanner)/i;
+  var TEXT = /(下载搜狗|搜狗APP|搜狗App|立即下载|下载客户端|打开搜狗APP|打开QQ浏览器|立即打开|搜更多有用内容)/i;
   function sweep() {
     var nodes = document.querySelectorAll('div,section,aside,footer,a,button');
     for (var i = 0; i < nodes.length; i++) {

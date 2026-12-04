@@ -20,3 +20,31 @@
   overflow: hidden !important;
   pointer-events: none !important;
 }
+
+/* 服务端直接下发的“打开 App/浏览器”引导横幅。
+   实抓：搜狗移动结果页 <div class="qb-download-banner-non-share">
+   内含“打开QQ浏览器，搜更多有用内容 / 立即打开”。
+   这类节点由 HTML 直接输出，JS 双重条件会漏，必须在 CSS 层源头隐藏。 */
+[class*="qb-download" i],
+[id*="qb-download" i],
+[class*="download-banner" i],
+[id*="download-banner" i],
+[class*="downloadbanner" i],
+[class*="callapp" i],
+[class*="call-app" i],
+[class*="guidedownload" i],
+[class*="guide-download" i],
+[class*="app-launch" i],
+[class*="applaunch" i] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
