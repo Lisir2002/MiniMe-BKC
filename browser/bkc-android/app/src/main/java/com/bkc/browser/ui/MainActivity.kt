@@ -46,6 +46,15 @@ class MainActivity : AppCompatActivity() {
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Android 15(targetSdk 35) 强制 edge-to-edge，setDecorFitsSystemWindows(true) 会被忽略。
+        // 用 insets 兜底：把状态栏高度作为根布局顶部内边距，顶栏不再压住时间/电量。
+        // 若上一行已生效，则此处 insets.statusBars.top 为 0，不会重复加。
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val statusTop =
+                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
+            v.setPadding(v.paddingLeft, statusTop, v.paddingRight, v.paddingBottom)
+            insets
+        }
 
         engine = BkcApplication.from(application).engine
         data = BrowserData(this)
@@ -264,7 +273,10 @@ class MainActivity : AppCompatActivity() {
 
         override fun onPageStop(success: Boolean) {
             binding.progress.visibility = View.GONE
-            if (!success) Toast.makeText(this@MainActivity, R.string.msg_error_load, Toast.LENGTH_SHORT).show()
+            // 加载失败不再弹 Toast 打断浏览（重定向/被拦截会导致误报），仅记录日志。
+            if (!success) {
+                BkcLogger.w(TAG, "page load stopped unsuccessfully: ${sessions.activeTab?.uri}")
+            }
             sessions.activeTab?.let { data.addHistory(it.title, it.uri) }
         }
 

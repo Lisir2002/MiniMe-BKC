@@ -9,6 +9,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 
 /**
@@ -54,6 +55,10 @@ class GeckoEngine private constructor(
 
     companion object {
         const val TAG = "GeckoEngine"
+
+        /** 桌面 UA：让搜索引擎返回网页版结果，避免移动端强跳 App 下载页。 */
+        const val DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 
         @Volatile
         private var INSTANCE: GeckoEngine? = null
@@ -108,7 +113,12 @@ class GeckoEngine private constructor(
         private val runtime: GeckoRuntime,
     ) : EngineSession {
 
-        internal val session = GeckoSession()
+        internal val session = GeckoSession().apply {
+            // 使用桌面 UA：各搜索引擎在移动端 UA 下会强制跳转“下载 App”引导页，
+            // 导致页面空白/加载失败。桌面 UA 让引擎返回可正常浏览的网页版结果。
+            settings.setUserAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP)
+            settings.setUserAgentOverride(DESKTOP_UA)
+        }
         private val listeners = mutableListOf<SessionListener>()
         private var currentUri: String = BrowserEngine.HOME_URI
         private var currentTitle: String = ""
