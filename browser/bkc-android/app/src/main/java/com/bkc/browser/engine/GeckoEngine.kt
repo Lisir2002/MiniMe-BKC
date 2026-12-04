@@ -78,6 +78,9 @@ class GeckoEngine private constructor(
                 .build()
             val runtime = GeckoRuntime.create(context, settings)
             BkcLogger.i(TAG, "GeckoRuntime created")
+            // 默认启用内核的沙箱/加强流通道与智能采集能力，无需用户开关。
+            // 沙箱代码与 unkernel.wasm 已随内核编进 omni.ja，这里只开 pref 门控。
+            BkcCapabilities.enable(runtime)
             installCleanExtension(runtime)
             return GeckoEngine(context, runtime)
         }

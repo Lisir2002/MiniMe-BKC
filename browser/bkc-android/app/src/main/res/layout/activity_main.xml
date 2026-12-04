@@ -14,36 +14,6 @@
         android:orientation="vertical"
         android:background="@color/bkc_surface">
 
-        <!-- 分类标签行 -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="@color/bkc_surface"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp">
-
-                <TextView android:id="@+id/catComprehensive" android:layout_width="wrap_content" android:layout_height="match_parent"
-                    android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp"
-                    android:text="@string/cat_comprehensive" android:textColor="@color/bkc_blue" android:textSize="15sp" android:textStyle="bold" />
-                <TextView android:id="@+id/catNotes" android:layout_width="wrap_content" android:layout_height="match_parent"
-                    android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp"
-                    android:text="@string/cat_notes" android:textColor="@color/bkc_gray" android:textSize="15sp" />
-                <TextView android:id="@+id/catVideo" android:layout_width="wrap_content" android:layout_height="match_parent"
-                    android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp"
-                    android:text="@string/cat_video" android:textColor="@color/bkc_gray" android:textSize="15sp" />
-                <TextView android:id="@+id/catImage" android:layout_width="wrap_content" android:layout_height="match_parent"
-                    android:gravity="center" android:paddingStart="16dp" android:paddingEnd="16dp"
-                    android:text="@string/cat_image" android:textColor="@color/bkc_gray" android:textSize="15sp" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
         <ProgressBar
             android:id="@+id/progress"
             style="?android:attr/progressBarStyleHorizontal"
@@ -121,24 +91,24 @@
             android:background="@drawable/bg_toolbar"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp">
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
             <ImageButton android:id="@+id/btnBack" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.7" android:src="@drawable/ic_nav_back"
+                android:layout_weight="0.65" android:src="@drawable/ic_nav_back"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_back" />
 
-            <ImageButton android:id="@+id/btnWindowsNav" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.7" android:src="@drawable/ic_nav_grid"
+            <ImageButton android:id="@+id/btnForward" android:layout_width="0dp" android:layout_height="44dp"
+                android:layout_weight="0.65" android:src="@drawable/ic_forward"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/nav_windows" />
+                android:contentDescription="@string/action_forward" />
 
             <TextView
                 android:id="@+id/navAddress"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
-                android:layout_weight="2.2"
+                android:layout_weight="2.0"
                 android:background="@drawable/bg_urlbar"
                 android:ellipsize="middle"
                 android:gravity="center"
@@ -150,21 +120,26 @@
                 android:textSize="13sp" />
 
             <FrameLayout
-                android:id="@+id/btnMenu"
+                android:id="@+id/btnWindowsNav"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
-                android:layout_weight="0.7"
+                android:layout_weight="0.65"
                 android:background="?attr/selectableItemBackgroundBorderless">
 
                 <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_h_tabs" android:tint="@color/bkc_ink" />
+                    android:src="@drawable/ic_nav_grid" android:tint="@color/bkc_ink" />
                 <TextView android:id="@+id/navTabCount" android:layout_width="26dp" android:layout_height="26dp"
                     android:layout_gravity="center" android:gravity="center" android:text="1"
                     android:textColor="@color/bkc_ink" android:textSize="11sp" android:textStyle="bold" />
             </FrameLayout>
 
+            <ImageButton android:id="@+id/btnMenu" android:layout_width="0dp" android:layout_height="44dp"
+                android:layout_weight="0.65" android:src="@drawable/ic_menu"
+                android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_settings" />
+
             <ImageButton android:id="@+id/btnHome" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.7" android:src="@drawable/ic_nav_home"
+                android:layout_weight="0.65" android:src="@drawable/ic_nav_home"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_home" />
         </LinearLayout>
@@ -201,8 +176,6 @@
 
             <ImageButton android:id="@+id/btnNewTab" android:layout_width="0dp" android:layout_height="0dp"
                 android:src="@drawable/ic_plus" android:contentDescription="@string/action_new_tab" />
-            <ImageButton android:id="@+id/btnForward" android:layout_width="0dp" android:layout_height="0dp"
-                android:src="@drawable/ic_forward" android:contentDescription="@string/action_forward" />
             <ImageButton android:id="@+id/btnReload" android:layout_width="0dp" android:layout_height="0dp"
                 android:src="@drawable/ic_reload" android:contentDescription="@string/action_reload" />
             <ImageButton android:id="@+id/btnStar" android:layout_width="0dp" android:layout_height="0dp"

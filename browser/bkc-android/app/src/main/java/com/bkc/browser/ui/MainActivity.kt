@@ -151,8 +151,7 @@ class MainActivity : AppCompatActivity() {
             }
             updateStar(tab.uri)
         }
-        binding.btnBack.isEnabled = active?.session?.canGoBack == true
-        binding.btnForward.isEnabled = active?.session?.canGoForward == true
+        refreshNavButtons()
         val count = sessions.allTabs.size.toString()
         binding.navTabCount.text = count
         binding.homeTabCount.text = count
@@ -161,6 +160,13 @@ class MainActivity : AppCompatActivity() {
             windowAdapter.submit(sessions.allTabs, active?.id ?: -1)
         }
         syncLayer()
+    }
+
+    /** 统一同步前进/后退按钮可用态，避免每个回调点各写一遍导致状态不一致。 */
+    private fun refreshNavButtons() {
+        val session = sessions.activeTab?.session
+        binding.btnBack.isEnabled = session?.canGoBack == true
+        binding.btnForward.isEnabled = session?.canGoForward == true
     }
 
     private fun setupUrlBar() {
@@ -200,8 +206,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupNavigation() {
-        binding.btnBack.setOnClickListener { sessions.activeTab?.session?.goBack() }
-        binding.btnForward.setOnClickListener { sessions.activeTab?.session?.goForward() }
+        // 前进/后退加边界判断：不可用时点击是空操作，且记日志便于诊断。
+        binding.btnBack.setOnClickListener {
+            val session = sessions.activeTab?.session
+            if (session?.canGoBack == true) {
+                BkcLogger.breadcrumb("UI: goBack")
+                session.goBack()
+            }
+        }
+        binding.btnForward.setOnClickListener {
+            val session = sessions.activeTab?.session
+            if (session?.canGoForward == true) {
+                BkcLogger.breadcrumb("UI: goForward")
+                session.goForward()
+            }
+        }
         binding.btnReload.setOnClickListener { sessions.activeTab?.session?.reload() }
         binding.btnHome.setOnClickListener {
             BkcLogger.breadcrumb("UI: home button")
@@ -209,35 +228,13 @@ class MainActivity : AppCompatActivity() {
             sessions.activeTab?.session?.loadHome(UrlUtils.homeHtml())
             showHome()
         }
-        binding.btnMenu.setOnClickListener { openWindows() }
+        // “更多菜单”按钮打开菜单面板；多窗口由独立的网格按钮承载，二者不再混淆。
+        binding.btnMenu.setOnClickListener { openMenu() }
         binding.btnWindowsNav.setOnClickListener { openWindows() }
         // 顶部搜索组合与提问卡片已移除；底部地址栏点击后弹出输入框完成搜索/网址输入。
         binding.navAddress.setOnClickListener { showAddressInput() }
 
-        setupCategories()
         setupQuickEngines()
-    }
-
-    private fun setupCategories() {
-        val cats = listOf(
-            binding.catComprehensive,
-            binding.catNotes,
-            binding.catVideo,
-            binding.catImage,
-        )
-        val ids = listOf(
-            R.string.cat_comprehensive, R.string.cat_notes, R.string.cat_video, R.string.cat_image,
-        )
-        cats.forEachIndexed { index, view ->
-            view.setOnClickListener {
-                cats.forEachIndexed { i, v ->
-                    v.setTextColor(
-                        ContextCompat.getColor(this, if (i == index) R.color.bkc_blue else R.color.bkc_gray)
-                    )
-                }
-                Toast.makeText(this, getString(ids[index]), Toast.LENGTH_SHORT).show()
-            }
-        }
     }
 
     private fun setupQuickEngines() {
@@ -340,12 +337,23 @@ class MainActivity : AppCompatActivity() {
 
         override fun onLocationChange(uri: String) {
             val tab = sessions.activeTab ?: return
-            if (uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("file://")) {
-                markWeb(tab.id)
-                showBrowse()
-                // 搜索结果页显示引擎栏，进入具体结果网页则隐藏
-                updateEngineBar(uri)
+            when {
+                // 前进/后退回到内建首页：切回首页层，并隐藏只在结果页出现的引擎栏。
+                uri == BrowserEngine.HOME_URI || uri.startsWith("data:") || uri.startsWith("about:home") -> {
+                    markHome(tab.id)
+                    showHome()
+                    updateEngineBar(null)
+                }
+                uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("file://") -> {
+                    markWeb(tab.id)
+                    showBrowse()
+                    // 搜索结果页显示引擎栏，进入具体结果网页则隐藏
+                    updateEngineBar(uri)
+                }
+                else -> return
             }
+            // 导航完成后立即同步前进/后退按钮：GeckoView 的 canGo* 回调可能晚于 location 变化。
+            refreshNavButtons()
         }
 
         override fun onPageStop(success: Boolean) {
@@ -357,12 +365,13 @@ class MainActivity : AppCompatActivity() {
             sessions.activeTab?.let { data.addHistory(it.title, it.uri) }
         }
 
+        // 直接以当前活动会话的真实状态为准，忽略回调参数（可能来自后台标签）。
         override fun onCanGoBackChanged(canGoBack: Boolean) {
-            binding.btnBack.isEnabled = canGoBack
+            binding.btnBack.isEnabled = sessions.activeTab?.session?.canGoBack == true
         }
 
         override fun onCanGoForwardChanged(canGoForward: Boolean) {
-            binding.btnForward.isEnabled = canGoForward
+            binding.btnForward.isEnabled = sessions.activeTab?.session?.canGoForward == true
         }
     }
 
