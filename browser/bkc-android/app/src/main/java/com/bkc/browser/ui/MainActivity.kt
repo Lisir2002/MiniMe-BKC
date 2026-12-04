@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sessions: SessionManager
     private lateinit var data: BrowserData
     private lateinit var tabAdapter: TabAdapter
+    private lateinit var windowAdapter: WindowAdapter
 
     private val homeTabs = mutableSetOf<Long>()
     private var webMode = true
@@ -52,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         setupNavigation()
         setupHome()
         setupMenu()
+        setupWindows()
 
         sessions.addChangeListener { refreshTabs() }
 
@@ -118,6 +120,13 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnBack.isEnabled = active?.session?.canGoBack == true
         binding.btnForward.isEnabled = active?.session?.canGoForward == true
+        val count = sessions.allTabs.size.toString()
+        binding.navTabCount.text = count
+        binding.homeTabCount.text = count
+        binding.navAddress.text = active?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+        if (binding.windowManager.visibility == View.VISIBLE) {
+            windowAdapter.submit(sessions.allTabs, active?.id ?: -1)
+        }
         syncLayer()
     }
 
@@ -164,7 +173,51 @@ class MainActivity : AppCompatActivity() {
             sessions.activeTab?.session?.loadHome(UrlUtils.homeHtml())
             showHome()
         }
-        binding.btnMenu.setOnClickListener { showMenu() }
+        binding.btnMenu.setOnClickListener { openWindows() }
+        binding.btnWindowsNav.setOnClickListener { openWindows() }
+        binding.navAddress.setOnClickListener { binding.urlBar.focusAndShowKeyboard() }
+
+        binding.btnSearchGo.setOnClickListener { navigate(binding.urlBar.text.toString()) }
+        binding.btnAiAsk.setOnClickListener { placeholder() }
+
+        setupCategories()
+        setupQuickEngines()
+    }
+
+    private fun setupCategories() {
+        val cats = listOf(
+            binding.catComprehensive,
+            binding.catNotes,
+            binding.catVideo,
+            binding.catImage,
+        )
+        val ids = listOf(
+            R.string.cat_comprehensive, R.string.cat_notes, R.string.cat_video, R.string.cat_image,
+        )
+        cats.forEachIndexed { index, view ->
+            view.setOnClickListener {
+                cats.forEachIndexed { i, v ->
+                    v.setTextColor(
+                        ContextCompat.getColor(this, if (i == index) R.color.bkc_blue else R.color.bkc_gray)
+                    )
+                }
+                Toast.makeText(this, getString(ids[index]), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun setupQuickEngines() {
+        binding.qBaidu.setOnClickListener { navigate(binding.urlBar.text.toString()) }
+        binding.qMita.setOnClickListener { placeholder() }
+        binding.qDouyin.setOnClickListener { placeholder() }
+        binding.qQuark.setOnClickListener { placeholder() }
+        binding.qTranslate.setOnClickListener { placeholder() }
+    }
+
+    private fun android.widget.EditText.focusAndShowKeyboard() {
+        requestFocus()
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
     }
 
     private val uiSessionListener = object : SessionListener {
@@ -224,7 +277,7 @@ class MainActivity : AppCompatActivity() {
         binding.tvModeAi.setOnClickListener { updateMode(false) }
 
         binding.btnHomeMenu.setOnClickListener { openMenu() }
-        binding.btnTabSwitch.setOnClickListener { showWindowList() }
+        binding.btnTabSwitch.setOnClickListener { openWindows() }
 
         binding.btnVoice.setOnClickListener {
             Toast.makeText(this, R.string.msg_voice_search, Toast.LENGTH_SHORT).show()
@@ -260,6 +313,47 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun setupWindows() {
+        windowAdapter = WindowAdapter(
+            onSelect = { id ->
+                sessions.switchToId(id)
+                closeWindows()
+            },
+            onClose = { id ->
+                val idx = sessions.allTabs.indexOfFirst { it.id == id }
+                if (idx >= 0) sessions.closeTab(idx)
+            },
+        )
+        binding.windowRecycler.layoutManager =
+            androidx.recyclerview.widget.GridLayoutManager(this, 2)
+        binding.windowRecycler.adapter = windowAdapter
+
+        binding.btnWinSort.setOnClickListener { placeholder() }
+        binding.btnWinNew.setOnClickListener {
+            sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
+        }
+        binding.btnWinIncognito.setOnClickListener { placeholder() }
+        binding.btnWinBack.setOnClickListener { closeWindows() }
+        binding.btnWinClear.setOnClickListener {
+            while (sessions.allTabs.size > 1) {
+                sessions.closeTab(sessions.allTabs.lastIndex)
+            }
+            sessions.activeTab?.session?.loadHome(UrlUtils.homeHtml())
+            sessions.activeTab?.let { markHome(it.id) }
+            Toast.makeText(this, R.string.msg_win_cleared, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openWindows() {
+        closeMenu()
+        windowAdapter.submit(sessions.allTabs, sessions.activeTab?.id ?: -1)
+        binding.windowManager.visibility = View.VISIBLE
+    }
+
+    private fun closeWindows() {
+        binding.windowManager.visibility = View.GONE
+    }
+
     private fun setupMenu() {
         binding.menuScrim.setOnClickListener { closeMenu() }
         binding.btnSheetCollapse.setOnClickListener { closeMenu() }
@@ -271,7 +365,7 @@ class MainActivity : AppCompatActivity() {
         binding.itemTools.setOnClickListener { closeMenu(); placeholder() }
         binding.itemIncognito.setOnClickListener { closeMenu(); placeholder() }
         binding.itemSaved.setOnClickListener { closeMenu(); showBookmarks() }
-        binding.itemWindows.setOnClickListener { closeMenu(); showWindowList() }
+        binding.itemWindows.setOnClickListener { closeMenu(); openWindows() }
         binding.itemNight.setOnClickListener { closeMenu(); placeholder() }
         binding.itemExit.setOnClickListener { closeMenu(); finish() }
 
@@ -434,6 +528,10 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (binding.windowManager.visibility == View.VISIBLE) {
+            closeWindows()
+            return
+        }
         if (binding.menuScrim.visibility == View.VISIBLE) {
             closeMenu()
             return
