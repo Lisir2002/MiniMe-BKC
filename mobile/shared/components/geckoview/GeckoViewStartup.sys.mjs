@@ -14,6 +14,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PdfJs: "resource://pdf.js/PdfJs.sys.mjs",
   GeckoViewPreferences:
     "moz-src:///mobile/shared/components/geckoview/GeckoViewPreferences.sys.mjs",
+  BKCDiagnostics:
+    "moz-src:///toolkit/components/bkc-sandbox/BKCDiagnostics.sys.mjs",
 });
 
 const { debug, warn } = GeckoViewUtils.initLogging("Startup");
@@ -213,6 +215,14 @@ export class GeckoViewStartup {
         ) {
           lazy.ActorManagerParent.addJSWindowActors(JSWINDOWACTORS);
           lazy.ActorManagerParent.addJSProcessActors(JSPROCESSACTORS);
+
+          // BKC 内核能力：注册采集器 actor + 运行时自检（结果写入 bkc.diag.*
+          // pref 供 App 诊断页读回）。全部在诊断模块内 try/catch，绝不影响启动。
+          try {
+            lazy.BKCDiagnostics.init();
+          } catch (e) {
+            warn`BKC diagnostics init failed: ${e}`;
+          }
 
           GeckoViewUtils.addLazyGetter(this, "GeckoViewSessionStore", {
             module: "resource://gre/modules/GeckoViewSessionStore.sys.mjs",

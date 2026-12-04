@@ -8,6 +8,7 @@ with Files("**"):
 # BKC 内置沙箱：核外脚本无感运行层（unkernel 复用）。
 # 纯特权 JS 模块，走 moz-src:/// scheme；无 C++ 组件、无 XPCOM manifest。
 MOZ_SRC_FILES += [
+    "BKCDiagnostics.sys.mjs",
     "BKCSandboxAgent.sys.mjs",
     "BKCSandboxAgentA11y.sys.mjs",
     "BKCSandboxAgentBiDi.sys.mjs",

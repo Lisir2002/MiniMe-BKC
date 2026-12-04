@@ -15,6 +15,7 @@ import com.bkc.browser.BkcApplication
 import com.bkc.browser.R
 import com.bkc.browser.data.BrowserData
 import com.bkc.browser.databinding.ActivityMainBinding
+import com.bkc.browser.engine.BkcDiagnostics
 import com.bkc.browser.engine.BrowserEngine
 import com.bkc.browser.engine.SessionListener
 import com.bkc.browser.log.BkcLogger
@@ -572,6 +573,7 @@ class MainActivity : AppCompatActivity() {
         val items = arrayOf(
             getString(R.string.settings_search_engine),
             getString(R.string.menu_logs),
+            getString(R.string.settings_diagnostics),
             getString(R.string.settings_about),
         )
         AlertDialog.Builder(this)
@@ -580,10 +582,43 @@ class MainActivity : AppCompatActivity() {
                 when (which) {
                     0 -> showEnginePicker()
                     1 -> showLogs()
+                    2 -> showDiagnostics()
                     else -> showAbout()
                 }
             }
             .show()
+    }
+
+    /** 内核能力诊断：读 bkc.diag.* pref，展示能力就绪状态与网页实际触发次数。 */
+    private fun showDiagnostics() {
+        val ctx = this
+        val message = android.widget.TextView(ctx).apply {
+            text = getString(R.string.diag_loading)
+            textSize = 13f
+            setPadding(48, 24, 48, 8)
+            setTextIsSelectable(true)
+        }
+        fun refresh() {
+            BkcDiagnostics.read { result -> message.text = result }
+        }
+        val dialog = AlertDialog.Builder(ctx)
+            .setTitle(R.string.settings_diagnostics)
+            .setMessage(R.string.diag_hint)
+            .setView(message)
+            .setPositiveButton(R.string.diag_recheck, null)
+            .setNegativeButton(android.R.string.ok, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                message.text = getString(R.string.diag_loading)
+                BkcDiagnostics.trigger {
+                    // 内核自检是异步的，延迟读回结果。
+                    message.postDelayed({ refresh() }, 800)
+                }
+            }
+        }
+        dialog.show()
+        refresh()
     }
 
     private fun showEnginePicker() {

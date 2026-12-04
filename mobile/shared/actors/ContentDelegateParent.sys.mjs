@@ -5,6 +5,11 @@
 import { GeckoViewUtils } from "resource://gre/modules/GeckoViewUtils.sys.mjs";
 import { GeckoViewActorParent } from "resource://gre/modules/GeckoViewActorParent.sys.mjs";
 
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  BKCDiagnostics: "moz-src:///toolkit/components/bkc-sandbox/BKCDiagnostics.sys.mjs",
+});
+
 const { debug, warn } = GeckoViewUtils.initLogging("ContentDelegateParent");
 
 export class ContentDelegateParent extends GeckoViewActorParent {
@@ -51,6 +56,13 @@ export class ContentDelegateParent extends GeckoViewActorParent {
       }
 
       case "GeckoView:FirstContentfulPaint": {
+        // BKC 采集能力触发点：页面首屏完成后，在搜索结果页主动运行直链还原/
+        // 广告净化/虚拟列表/DOM 事件采集（计数写入 bkc.diag.events.* 供验证）。
+        try {
+          lazy.BKCDiagnostics.onPageReady(this.browsingContext);
+        } catch (e) {
+          warn`BKC onPageReady failed: ${e}`;
+        }
         return this.eventDispatcher.sendRequest(
           "GeckoView:FirstContentfulPaint"
         );
