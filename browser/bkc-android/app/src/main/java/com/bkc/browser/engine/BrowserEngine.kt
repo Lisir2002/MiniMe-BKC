@@ -21,6 +21,12 @@ interface BrowserEngine {
     /** 把某个会话挂到可见视图上（标签切换时调用）。 */
     fun attach(session: EngineSession)
 
+    /**
+     * 抓取当前可见页面的缩略图。异步回调；失败时 callback 收到 null。
+     * 典型用法：切换标签前抓取当前页，按标签 id 缓存用于多窗口卡片预览。
+     */
+    fun captureThumbnail(callback: (android.graphics.Bitmap?) -> Unit) {}
+
     /** 释放引擎持有的全局资源。 */
     fun shutdown()
 

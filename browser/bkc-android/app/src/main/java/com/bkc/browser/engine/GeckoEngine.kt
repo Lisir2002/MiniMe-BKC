@@ -41,6 +41,22 @@ class GeckoEngine private constructor(
 
     override fun createSession(): EngineSession = GeckoSessionImpl(runtime).also { allSessions += it }
 
+    /** 抓取当前可见页缩略图（官方 capturePixels，异步；失败回调 null）。 */
+    override fun captureThumbnail(callback: (android.graphics.Bitmap?) -> Unit) {
+        try {
+            geckoView.capturePixels().accept(
+                { bitmap -> callback(bitmap) },
+                { e: Throwable? ->
+                    BkcLogger.w(TAG, "captureThumbnail failed: ${e?.message}")
+                    callback(null)
+                },
+            )
+        } catch (t: Throwable) {
+            BkcLogger.w(TAG, "captureThumbnail threw: ${t.message}")
+            callback(null)
+        }
+    }
+
     override fun attach(session: EngineSession) {
         val impl = session as? GeckoSessionImpl ?: return
         if (attached === impl) return

@@ -24,6 +24,10 @@ class SessionManager(private val engine: BrowserEngine) {
     private var activeIndex = 0
     private var seq = 0L
     private val listeners = mutableListOf<() -> Unit>()
+    /** 切走当前标签前回调，用于抓取当前页缩略图。参数是即将失活的标签。 */
+    private val beforeSwitchHooks = mutableListOf<(Tab) -> Unit>()
+    /** 标签被关闭时回调（传 id），供外部清理缩略图缓存。 */
+    private var onTabClosedHook: ((Long) -> Unit)? = null
 
     val activeTab: Tab? get() = tabs.getOrNull(activeIndex)
     val allTabs: List<Tab> get() = tabs.toList()
@@ -31,7 +35,18 @@ class SessionManager(private val engine: BrowserEngine) {
     /** 注册标签列表/激活项变化监听。 */
     fun addChangeListener(listener: () -> Unit) { listeners += listener }
 
+    /** 注册"切走当前标签前"钩子（抓缩略图用）。 */
+    fun addBeforeSwitchHook(hook: (Tab) -> Unit) { beforeSwitchHooks += hook }
+
+    /** 注册标签关闭钩子（清理缩略图缓存用）。 */
+    fun setOnTabClosedHook(hook: (Long) -> Unit) { onTabClosedHook = hook }
+
     private fun notifyChanged() = listeners.forEach { it() }
+
+    /** 在切换 attach 之前通知外部抓当前页缩略图。 */
+    private fun captureLeavingTab() {
+        activeTab?.let { tab -> beforeSwitchHooks.forEach { runCatching { it(tab) } } }
+    }
 
     /** 新建标签时可附加一个会话监听（用于进度条/历史等 UI 关注点）。 */
     fun newTab(uri: String = BrowserEngine.HOME_URI, extraListener: SessionListener? = null): Tab {
@@ -49,6 +64,8 @@ class SessionManager(private val engine: BrowserEngine) {
             }
         })
         if (extraListener != null) session.addListener(extraListener)
+        // 切到新标签前，给即将失活的旧标签抓一张缩略图。
+        if (tabs.isNotEmpty()) captureLeavingTab()
         tabs.add(tab)
         activeIndex = tabs.lastIndex
         // 关键顺序：先 attach（内部会 session.open + setSession），再加载内容。
@@ -65,6 +82,7 @@ class SessionManager(private val engine: BrowserEngine) {
 
     fun switchTo(index: Int) {
         if (index !in tabs.indices) return
+        if (index != activeIndex) captureLeavingTab()
         activeIndex = index
         engine.attach(tabs[index].session)
         notifyChanged()
@@ -77,7 +95,11 @@ class SessionManager(private val engine: BrowserEngine) {
 
     fun closeTab(index: Int) {
         if (index !in tabs.indices) return
-        tabs[index].session.close()
+        // 关闭的是当前标签时，失活前抓图（若关闭非当前标签则无需）。
+        if (index == activeIndex) captureLeavingTab()
+        val closed = tabs[index]
+        onTabClosedHook?.invoke(closed.id)
+        closed.session.close()
         tabs.removeAt(index)
         if (tabs.isEmpty()) {
             newTab()

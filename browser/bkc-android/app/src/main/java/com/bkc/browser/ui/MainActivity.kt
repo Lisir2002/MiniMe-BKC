@@ -75,6 +75,18 @@ class MainActivity : AppCompatActivity() {
 
         sessions.addChangeListener { refreshTabs() }
 
+        // 切走当前标签前抓取真实缩略图；关闭标签时清理缓存。
+        sessions.addBeforeSwitchHook { leaving ->
+            if (leaving.id in homeTabs || leaving.uri == BrowserEngine.HOME_URI) {
+                // 首页是原生 homeLayer（GeckoView 被盖住），用 View.draw 抓首页本身。
+                TabThumbnailCache.put(leaving.id, TabThumbnailCache.fromView(binding.homeLayer))
+            } else {
+                // 普通网页：内核 capturePixels 抓 GeckoView 真实画面。
+                engine.captureThumbnail { bitmap -> TabThumbnailCache.put(leaving.id, bitmap) }
+            }
+        }
+        sessions.setOnTabClosedHook { id -> TabThumbnailCache.remove(id) }
+
         val incoming = intent?.data?.toString()
         if (incoming != null && incoming.startsWith("http")) {
             sessions.newTab(incoming, uiSessionListener).also { markWeb(it.id) }
@@ -184,7 +196,8 @@ class MainActivity : AppCompatActivity() {
             if (isGo) { go(view); true } else false
         }
         binding.homeSearch.setOnEditorActionListener { view, actionId, event ->
-            val isGo = actionId == EditorInfo.IME_ACTION_GO ||
+            val isGo = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_GO ||
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
             if (isGo) { go(view); true } else false
         }
@@ -303,9 +316,11 @@ class MainActivity : AppCompatActivity() {
     /** 底部地址栏点击 / 无关键词时弹出输入框，替代已移除的顶部搜索组合。 */
     private fun showAddressInput(engine: SearchEngineDef? = null) {
         val input = android.widget.EditText(this).apply {
+            // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
+            // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入（英文字符本就可用）。
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_VARIATION_URI
-            imeOptions = EditorInfo.IME_ACTION_GO
+                android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
             maxLines = 1
             if (engine == null) setText(binding.urlBar.text)
             setSelection(text.length)
@@ -516,6 +531,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun openWindows() {
         closeMenu()
+        // 当前标签一直显示着、还没被"切走"，进多窗口页时补抓一张真实缩略图。
+        sessions.activeTab?.let { cur ->
+            if (cur.id in homeTabs || cur.uri == BrowserEngine.HOME_URI) {
+                val bmp = TabThumbnailCache.fromView(binding.homeLayer)
+                if (bmp != null) {
+                    TabThumbnailCache.put(cur.id, bmp)
+                    windowAdapter.notifyDataSetChanged()
+                }
+            } else {
+                engine.captureThumbnail { bitmap ->
+                    if (bitmap != null) {
+                        TabThumbnailCache.put(cur.id, bitmap)
+                        windowAdapter.notifyDataSetChanged()
+                    }
+                }
+            }
+        }
         windowAdapter.submit(sessions.allTabs, sessions.activeTab?.id ?: -1)
         binding.windowCount.text = getString(R.string.win_tab_count, sessions.allTabs.size)
         binding.windowManager.visibility = View.VISIBLE

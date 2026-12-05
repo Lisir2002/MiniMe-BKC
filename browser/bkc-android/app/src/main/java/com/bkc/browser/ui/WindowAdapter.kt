@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.bkc.browser.R
@@ -55,6 +56,7 @@ class WindowAdapter(
         val title: TextView = itemView.findViewById(R.id.windowTitle)
         val url: TextView = itemView.findViewById(R.id.windowUrl)
         val initial: TextView = itemView.findViewById(R.id.windowInitial)
+        val thumb: ImageView = itemView.findViewById(R.id.windowThumb)
         val current: TextView = itemView.findViewById(R.id.windowCurrent)
         val close: ImageButton = itemView.findViewById(R.id.windowClose)
     }
@@ -69,6 +71,16 @@ class WindowAdapter(
         holder.title.text = tab.title.ifBlank { holder.itemView.context.getString(R.string.app_name) }
         holder.url.text = tab.uri
         holder.initial.text = initialOf(tab)
+        // 真实缩略图优先；无缓存时回退到站点首字母占位。
+        val bitmap = TabThumbnailCache.get(tab.id)
+        if (bitmap != null && !bitmap.isRecycled) {
+            holder.thumb.setImageBitmap(bitmap)
+            holder.thumb.visibility = View.VISIBLE
+            holder.initial.visibility = View.GONE
+        } else {
+            holder.thumb.visibility = View.GONE
+            holder.initial.visibility = View.VISIBLE
+        }
         val active = tab.id == activeId
         holder.root.setBackgroundResource(
             if (active) R.drawable.bg_window_card_active else R.drawable.bg_window_card,
