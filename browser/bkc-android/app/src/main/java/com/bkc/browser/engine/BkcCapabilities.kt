@@ -43,6 +43,8 @@ object BkcCapabilities {
         "bkc.collector.directLinks.enabled",
         "bkc.collector.adShield.enabled",
         "bkc.collector.searchPaginator.enabled",
+        // 资源探测：视频/音频/图片/文件只读统计（诊断页计数来源）。
+        "bkc.collector.media.enabled",
     )
 
     private val handler = Handler(Looper.getMainLooper())

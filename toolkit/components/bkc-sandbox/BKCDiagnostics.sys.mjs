@@ -31,6 +31,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/bkc-collector/content/BKCVirtualListParent.sys.mjs",
   BKCDOMEventParent:
     "moz-src:///toolkit/components/bkc-collector/content/BKCDOMEventParent.sys.mjs",
+  BKCResourceProbeParent:
+    "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeParent.sys.mjs",
 });
 
 // 搜索引擎结果页 host 列表（与 App 侧 SearchEngines.isSearchResultsPage 对齐）。
@@ -101,6 +103,22 @@ const BKC_WINDOW_ACTORS = {
     remoteTypes: ["web", "privilegedabout", "extension"],
     enablePreference: "bkc.collector.adShield.enabled",
   },
+  // 资源探测：统计页面上的视频/音频/图片/文件，以及搜索结果列表。
+  // 不设 enablePreference —— 该能力是纯只读观测，需始终可用；
+  // 门控在 child 侧按 bkc.collector.media.enabled 判定（默认 true）。
+  BKCResourceProbe: {
+    parent: {
+      esModuleURI:
+        "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeParent.sys.mjs",
+    },
+    child: {
+      esModuleURI:
+        "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeChild.sys.mjs",
+    },
+    includeChrome: true,
+    allFrames: false,
+    remoteTypes: ["web", "privilegedabout", "extension"],
+  },
 };
 
 /** 采集事件计数（由 actor parent 经 noteActorEvent 累加，写进 pref 供 App 读）。 */
@@ -109,7 +127,59 @@ const eventCounts = {
   domEvent: 0,
   directLink: 0,
   adShield: 0,
+  pageReady: 0,
+  searchList: 0,
 };
+
+/**
+ * 资源获取的累计计数（跨页面累加，不随页面切换清零）。
+ * 这是“能力真实生效”的量化口径：网页上实际存在多少个
+ * 视频/音频/图片/可下载文件，而不是“通道是否启用”这类静态开关。
+ */
+const mediaTotals = {
+  video: 0,
+  audio: 0,
+  image: 0,
+  file: 0,
+  pageCount: 0,
+};
+
+/** 参与总量求和的键（pageCount 是页数，不是资源数）。 */
+const MEDIA_KINDS = ["video", "audio", "image", "file"];
+
+/** 从 pref 恢复累计值，避免诊断模块重新初始化后归零。 */
+function restoreCounters() {
+  for (const kind of Object.keys(eventCounts)) {
+    try {
+      const v = parseInt(Services.prefs.getCharPref(DIAG_PREFIX + "events." + kind, "0"), 10);
+      if (Number.isFinite(v) && v > 0) {
+        eventCounts[kind] = v;
+      }
+    } catch (e) {}
+  }
+  for (const kind of Object.keys(mediaTotals)) {
+    const prefName = kind === "pageCount" ? "media.pages" : "media." + kind;
+    try {
+      const v = parseInt(Services.prefs.getCharPref(DIAG_PREFIX + prefName, "0"), 10);
+      if (Number.isFinite(v) && v > 0) {
+        mediaTotals[kind] = v;
+      }
+    } catch (e) {}
+  }
+}
+
+/** 累加资源探测结果并写 pref。 */
+function accumulateMedia(kind, delta) {
+  if (!MEDIA_KINDS.includes(kind) || !delta || delta <= 0) {
+    return;
+  }
+  mediaTotals[kind] += delta;
+  setStr("media." + kind, mediaTotals[kind]);
+  setStr(
+    "media.total",
+    MEDIA_KINDS.reduce((a, k) => a + mediaTotals[k], 0)
+  );
+}
 
 function setStr(name, value) {
   try {
@@ -152,6 +222,7 @@ export async function runSelfCheck() {
     collectorDom: false,
     collectorAdShield: false,
     collectorDirectLinks: false,
+    mediaChannel: false,
     actorRegistered: false,
     distroConfigured: false,
     elapsedMs: 0,
@@ -216,6 +287,8 @@ export async function runSelfCheck() {
     result.collectorDom = getBool("bkc.collector.dom.enabled");
     result.collectorAdShield = getBool("bkc.collector.adShield.enabled");
     result.collectorDirectLinks = getBool("bkc.collector.directLinks.enabled");
+    // 资源探测通道：视频/音频/图片/文件都走 fileChannel + 资源探测。
+    result.mediaChannel = getBool("bkc.collector.media.enabled", true);
     try {
       result.distroConfigured = !!Services.prefs.getCharPref(
         "bkc.sandbox.distro.alpine", ""
@@ -240,6 +313,7 @@ export async function runSelfCheck() {
     setBool("collectorDom", result.collectorDom);
     setBool("collectorAdShield", result.collectorAdShield);
     setBool("collectorDirectLinks", result.collectorDirectLinks);
+    setBool("mediaChannel", result.mediaChannel);
     setBool("actorRegistered", result.actorRegistered);
     setBool("distroConfigured", result.distroConfigured);
     setStr("elapsedMs", result.elapsedMs);
@@ -276,20 +350,28 @@ export function noteActorEvent(kind) {
 
 /**
  * 页面首屏完成后由 ContentDelegateParent 调用。
- * 这是“网页真正用到内核能力”的触发点：只在搜索引擎结果页、带节流地
- * 调用直链还原/广告净化/虚拟列表展开，并把每次调用计入 bkc.diag.events.*，
- * App 诊断页读这些计数即可判断能力是否真的在网页上运行。
+ *
+ * 统计口径（rc17 起）分两层：
+ *   A. 全站资源探测：任意 http(s) 页面，统计页面上真实的视频/音频/图片/
+ *      可下载文件数量并累计。这是“能力在真实网页上生效”的量化证据，
+ *      不再只对搜索结果页生效（旧实现在此直接 return，导致普通网页
+ *      打开十几个计数也不动）
+ *   B. 搜索结果页专属：在 A 的基础上额外跑直链还原/广告净化/虚拟列表，
+ *      这部分仍然只在结果页有意义。
  */
 export function onPageReady(browsingContext) {
   try {
-    if (!getBool("bkc.collector.dom.enabled") &&
-        !getBool("bkc.collector.adShield.enabled")) {
-      return; // 采集能力未启用，零开销
-    }
     const bc = browsingContext || Services.wm
       .getMostRecentWindow("navigator:geckoview")?.browsingContext;
     const uri = bc?.currentURI?.spec || "";
     if (!uri.startsWith("http")) return;
+
+    const now = Date.now();
+    if (now - lastScanTs < SCAN_THROTTLE_MS) return;
+    lastScanTs = now;
+
+    // 钩子确实被调用过（用于区分“事件没来”与“统计没写”）。
+    noteActorEvent("pageReady");
 
     let host = "";
     try {
@@ -297,14 +379,45 @@ export function onPageReady(browsingContext) {
     } catch (e) {
       host = uri.replace(/^https?:\/\//, "").split("/")[0];
     }
+    setStr("lastPageHost", host);
+    setStr("lastPageTs", now);
+
+    // ---- A. 全站资源探测（视频 / 音频 / 图片 / 文件）----
+    if (getBool("bkc.collector.media.enabled", true)) {
+      try {
+        Promise.resolve(lazy.BKCResourceProbeParent.scan(bc)).then(
+          res => {
+            try {
+              if (!res || !res.ok) {
+                setStr("media.lastError", (res && res.error) || "scan failed");
+                return;
+              }
+              accumulateMedia("video", res.video);
+              accumulateMedia("audio", res.audio);
+              accumulateMedia("image", res.image);
+              accumulateMedia("file", res.file);
+              mediaTotals.pageCount += 1;
+              setStr("media.pages", mediaTotals.pageCount);
+              setStr("media.lastUrl", res.url || uri);
+              setStr("media.lastTs", Date.now());
+              setStr(
+                "media.lastSummary",
+                `video=${res.video} audio=${res.audio} image=${res.image} file=${res.file}`
+              );
+            } catch (e) {}
+          },
+          e => setStr("media.lastError", String(e && e.message ? e.message : e))
+        );
+      } catch (e) {
+        setStr("media.lastError", String(e && e.message ? e.message : e));
+      }
+    }
+
+    // ---- B. 搜索结果页专属能力 ----
     const isSearchEngine = SEARCH_HOSTS.some(h => host === h || host.endsWith("." + h));
     if (!isSearchEngine || !SEARCH_PATH_HINT.test(uri)) return;
 
-    const now = Date.now();
-    if (now - lastScanTs < SCAN_THROTTLE_MS) return;
-    lastScanTs = now;
-
-    dump(`[BKC-DIAG] onPageReady: ${uri.slice(0, 120)}\n`);
+    dump(`[BKC-DIAG] onPageReady(search): ${uri.slice(0, 120)}\n`);
 
     // 直链还原：结果页 DOM 只读提取真实落地链接。
     if (getBool("bkc.collector.directLinks.enabled")) {
@@ -350,6 +463,72 @@ export function onPageReady(browsingContext) {
 }
 
 /**
+ * 手动触发“抓取当前页面搜索结果列表”。
+ *
+ * 由 App 诊断页写 bkc.diag.searchTrigger 触发。之所以单独做入口：
+ * 用户需要能在一个确定的页面上按一次按钮，就拿到“到底抓到了什么”，
+ * 而不是只能看一个永远不动的计数。
+ *
+ * 结果写入：
+ *   bkc.diag.search.status  ok / no-context / error
+ *   bkc.diag.search.count   条目数
+ *   bkc.diag.search.lines   前 N 条，按行文本（标题 | host | url）
+ *   bkc.diag.search.page    页面标题与地址
+ *   bkc.diag.search.ts      抓取时间
+ */
+export async function probeSearchResult(limit = 12) {
+  const started = Date.now();
+  setStr("search.status", "running");
+  try {
+    const win = Services.wm.getMostRecentWindow("navigator:geckoview");
+    const bc = win?.browsingContext;
+    if (!bc) {
+      setStr("search.status", "no-context");
+      setStr("search.lines", "没有可用的浏览上下文（请先打开一个网页）");
+      return { ok: false, error: "no browsing context" };
+    }
+
+    const uri = bc.currentURI?.spec || "";
+    setStr("search.uri", uri);
+
+    const res = await lazy.BKCResourceProbeParent.search(bc, { limit });
+    if (!res || !res.ok) {
+      setStr("search.status", "error");
+      setStr("search.lines", "抓取失败：" + ((res && res.error) || "unknown"));
+      setStr("search.ts", Date.now());
+      return res || { ok: false };
+    }
+
+    const items = Array.isArray(res.items) ? res.items : [];
+    const lines = items.map((it, i) => {
+      const host = it.host || "-";
+      const url = it.url || "-";
+      return `${i + 1}. ${it.title}  [${host}]\n    ${url}`;
+    });
+
+    setStr("search.status", "ok");
+    setStr("search.count", items.length);
+    setStr("search.lines", lines.join("\n") || "（本页未匹配到搜索结果条目）");
+    setStr(
+      "search.page",
+      `${res.title || "-"}  ${(res.url || uri).slice(0, 160)}`
+    );
+    setStr("search.ts", Date.now());
+    setStr("search.elapsedMs", Date.now() - started);
+    if (items.length > 0) {
+      noteActorEvent("searchList");
+    }
+    dump(`[BKC-DIAG] probeSearchResult: ${items.length} items in ${Date.now() - started}ms\n`);
+    return { ok: true, count: items.length };
+  } catch (e) {
+    setStr("search.status", "error");
+    setStr("search.lines", "抓取异常：" + String(e && e.message ? e.message : e));
+    setStr("search.ts", Date.now());
+    return { ok: false, error: String(e) };
+  }
+}
+
+/**
  * 初始化：注册 actor + 首次自检 + 监听 trigger pref。
  *
  * 关键健壮性原则（rc14 修复）：三步必须各自独立 try/catch。
@@ -360,8 +539,15 @@ export function onPageReady(browsingContext) {
  */
 export function init() {
   setBool("initCalled", true);
-  setStr("diagVersion", "rc15");
+  setStr("diagVersion", "rc17");
   setStr("phase", "init");
+
+  // 0) 恢复累计计数：模块重新初始化不应把已统计到的数据清零。
+  try {
+    restoreCounters();
+  } catch (e) {
+    dump(`[BKC-DIAG] restoreCounters FAILED: ${e}\n`);
+  }
 
   // 1) actor 注册：独立 try。重复注册错误视为“已注册”（能力其实在用）。
   try {
@@ -405,6 +591,30 @@ export function init() {
   } catch (e) {
     setStr("observerError", String(e && e.message ? e.message : e));
     dump(`[BKC-DIAG] trigger observer FAILED: ${e}\n`);
+  }
+
+  // 2b) 搜索结果列表抓取的独立触发入口：App 写入递增 token 即执行一次。
+  //     用 char pref 而非 bool，因为 bool 重复写 true 不会触发 observer。
+  try {
+    Services.prefs.addObserver(DIAG_PREFIX + "searchTrigger", {
+      observe(subject, topic, prefName) {
+        if (prefName !== DIAG_PREFIX + "searchTrigger") {
+          return;
+        }
+        let token = "";
+        try {
+          token = Services.prefs.getCharPref(DIAG_PREFIX + "searchTrigger", "");
+        } catch (e) {}
+        if (!token) {
+          return;
+        }
+        probeSearchResult(12);
+      },
+    });
+    setBool("searchObserverReady", true);
+  } catch (e) {
+    setStr("searchObserverError", String(e && e.message ? e.message : e));
+    dump(`[BKC-DIAG] search observer FAILED: ${e}\n`);
   }
 
   // 3) 首次自检：直接触发一次（async，不阻塞启动），并保留 idleDispatch 兜底。

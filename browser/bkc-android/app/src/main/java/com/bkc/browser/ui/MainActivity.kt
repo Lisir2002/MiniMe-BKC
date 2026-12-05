@@ -622,13 +622,51 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.diag_hint)
             .setView(scroll)
             .setPositiveButton(R.string.diag_recheck, null)
+            .setNeutralButton(R.string.diag_probe_search, null)
             .setNegativeButton(android.R.string.ok, null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { refresh() }
+            // 独立入口：在当前页面上直接抓一次搜索结果列表，用结果证明能力是否真的生效。
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val btn = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                btn.isEnabled = false
+                btn.text = getString(R.string.diag_probing)
+                BkcDiagnostics.probeSearch { result ->
+                    btn.isEnabled = true
+                    btn.text = getString(R.string.diag_probe_search)
+                    showSearchProbeResult(result)
+                    // 抓取会改变计数与时间戳，顺带刷新主面板。
+                    refresh()
+                }
+            }
         }
         dialog.show()
         refresh()
+    }
+
+    /** 展示搜索结果抓取结果（独立弹窗，可滚动、可复制）。 */
+    private fun showSearchProbeResult(result: String) {
+        val view = android.widget.TextView(this).apply {
+            text = result.ifBlank { getString(R.string.diag_probe_empty) }
+            textSize = 12f
+            setPadding(48, 24, 48, 8)
+            setTextIsSelectable(true)
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            addView(
+                view,
+                android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.diag_probe_title)
+            .setView(scroll)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun showEnginePicker() {

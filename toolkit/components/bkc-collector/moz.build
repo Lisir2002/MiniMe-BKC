@@ -42,6 +42,8 @@ MOZ_SRC_FILES += [
     "content/BKCDOMEventBridge.sys.mjs",
     "content/BKCDOMEventChild.sys.mjs",
     "content/BKCDOMEventParent.sys.mjs",
+    "content/BKCResourceProbeChild.sys.mjs",
+    "content/BKCResourceProbeParent.sys.mjs",
     "content/BKCSearchPaginator.sys.mjs",
     "content/BKCSearchPaginatorBridge.sys.mjs",
     "content/BKCVirtualList.sys.mjs",

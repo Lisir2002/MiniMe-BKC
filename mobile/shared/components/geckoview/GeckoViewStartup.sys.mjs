@@ -125,6 +125,19 @@ function registerBkcActorsInline() {
       remoteTypes: ["web", "privilegedabout", "extension"],
       enablePreference: "bkc.collector.adShield.enabled",
     },
+    BKCResourceProbe: {
+      parent: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeParent.sys.mjs",
+      },
+      child: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeChild.sys.mjs",
+      },
+      includeChrome: true,
+      allFrames: false,
+      remoteTypes: ["web", "privilegedabout", "extension"],
+    },
   };
   try {
     lazy.ActorManagerParent.addJSWindowActors(bkcActors);

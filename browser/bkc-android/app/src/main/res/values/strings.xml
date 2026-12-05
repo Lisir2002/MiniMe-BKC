@@ -46,8 +46,12 @@
     <string name="settings_version">内核版本</string>
     <string name="settings_diagnostics">内核能力诊断</string>
     <string name="diag_recheck">重新自检</string>
-    <string name="diag_hint">展示沙箱/采集能力是否就绪，以及网页实际触发次数</string>
+    <string name="diag_hint">展示沙箱/采集能力是否就绪；资源与搜索结果按网页实际统计累计</string>
     <string name="diag_loading">正在读取内核状态…</string>
+    <string name="diag_probe_search">抓取搜索结果</string>
+    <string name="diag_probing">抓取中…</string>
+    <string name="diag_probe_title">搜索结果抓取结果</string>
+    <string name="diag_probe_empty">请先打开一个搜索结果页面，再点抓取</string>
 
     <string name="about_text">BKC Browser — 基于 BKC 内核的安卓浏览器\n内核版本 163.0a1</string>
 
