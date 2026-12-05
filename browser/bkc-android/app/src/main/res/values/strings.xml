@@ -104,4 +104,17 @@
     <string name="win_back">返回</string>
     <string name="win_sort">排序</string>
     <string name="msg_win_cleared">已清空窗口</string>
+
+    <!-- 标签页按钮长按快捷菜单 -->
+    <string name="tab_quick_new">新建标签页</string>
+    <string name="tab_quick_close">关闭当前标签页</string>
+    <string name="tab_quick_manage">管理全部标签页</string>
+    <string name="tab_quick_title">标签页快捷操作</string>
+    <string name="tab_last_one">至少保留一个标签页</string>
+
+    <!-- 标签页管理页重构 -->
+    <string name="win_search_hint">搜索标签页标题或网址</string>
+    <string name="win_current">当前</string>
+    <string name="win_tab_count">%1$d 个标签页</string>
+    <string name="win_no_match">没有匹配的标签页</string>
 </resources>

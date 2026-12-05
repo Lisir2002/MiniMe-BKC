@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 标签按钮按压/抬起弹性动画（0.9s → 1.0s，短促有反馈）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="0.86" android:valueType="floatType" android:duration="90" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="0.86" android:valueType="floatType" android:duration="90" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator android:propertyName="scaleX" android:valueTo="1.0" android:valueType="floatType" android:duration="160" />
+            <objectAnimator android:propertyName="scaleY" android:valueTo="1.0" android:valueType="floatType" android:duration="160" />
+        </set>
+    </item>
+</selector>

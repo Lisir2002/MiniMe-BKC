@@ -153,12 +153,15 @@ class MainActivity : AppCompatActivity() {
             updateStar(tab.uri)
         }
         refreshNavButtons()
-        val count = sessions.allTabs.size.toString()
-        binding.navTabCount.text = count
-        binding.homeTabCount.text = count
+        val tabCount = sessions.allTabs.size
+        // 徽标：单标签时隐藏（图标本身已表达"标签"语义），多标签才显示数量。
+        binding.navTabCount.text = tabCount.toString()
+        binding.navTabCount.visibility = if (tabCount > 1) View.VISIBLE else View.GONE
+        binding.homeTabCount.text = tabCount.toString()
         binding.navAddress.text = active?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
         if (binding.windowManager.visibility == View.VISIBLE) {
             windowAdapter.submit(sessions.allTabs, active?.id ?: -1)
+            binding.windowCount.text = getString(R.string.win_tab_count, sessions.allTabs.size)
         }
         syncLayer()
     }
@@ -231,7 +234,12 @@ class MainActivity : AppCompatActivity() {
         }
         // “更多菜单”按钮打开菜单面板；多窗口由独立的网格按钮承载，二者不再混淆。
         binding.btnMenu.setOnClickListener { openMenu() }
+        // 标签页按钮：短按进入多窗口页；长按弹出快捷菜单（新建/关闭当前/管理）。
         binding.btnWindowsNav.setOnClickListener { openWindows() }
+        binding.btnWindowsNav.setOnLongClickListener {
+            showTabQuickMenu()
+            true
+        }
         // 顶部搜索组合与提问卡片已移除；底部地址栏点击后弹出输入框完成搜索/网址输入。
         binding.navAddress.setOnClickListener { showAddressInput() }
 
@@ -454,7 +462,14 @@ class MainActivity : AppCompatActivity() {
             androidx.recyclerview.widget.GridLayoutManager(this, 2)
         binding.windowRecycler.adapter = windowAdapter
 
-        binding.btnWinSort.setOnClickListener { placeholder() }
+        // 标签页搜索：按标题/网址过滤卡片。
+        binding.windowSearch.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                windowAdapter.filter(s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
         binding.btnWinNew.setOnClickListener {
             sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
         }
@@ -470,9 +485,39 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 长按标签页按钮的快捷菜单。 */
+    private fun showTabQuickMenu() {
+        val labels = arrayOf(
+            getString(R.string.tab_quick_new),
+            getString(R.string.tab_quick_close),
+            getString(R.string.tab_quick_manage),
+        )
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.tab_quick_title)
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
+                    1 -> {
+                        if (sessions.allTabs.size <= 1) {
+                            Toast.makeText(this, R.string.tab_last_one, Toast.LENGTH_SHORT).show()
+                        } else {
+                            sessions.activeTab?.let { tab ->
+                                val idx = sessions.allTabs.indexOfFirst { it.id == tab.id }
+                                if (idx >= 0) sessions.closeTab(idx)
+                            }
+                        }
+                    }
+                    2 -> openWindows()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun openWindows() {
         closeMenu()
         windowAdapter.submit(sessions.allTabs, sessions.activeTab?.id ?: -1)
+        binding.windowCount.text = getString(R.string.win_tab_count, sessions.allTabs.size)
         binding.windowManager.visibility = View.VISIBLE
     }
 

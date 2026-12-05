@@ -124,13 +124,22 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="0.65"
+                android:stateListAnimator="@animator/tab_button_press"
                 android:background="?attr/selectableItemBackgroundBorderless">
 
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_nav_grid" android:tint="@color/bkc_ink" />
-                <TextView android:id="@+id/navTabCount" android:layout_width="26dp" android:layout_height="26dp"
-                    android:layout_gravity="center" android:gravity="center" android:text="1"
-                    android:textColor="@color/bkc_ink" android:textSize="11sp" android:textStyle="bold" />
+                <!-- 层叠卡片式标签图标（自绘 SVG，黑白灰） -->
+                <ImageView android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center"
+                    android:src="@drawable/ic_tabs_stack" android:tint="@color/bkc_ink" />
+
+                <!-- 独立数量徽标：右上角，与图标分离；单标签时隐藏，多标签显示 -->
+                <TextView android:id="@+id/navTabCount"
+                    android:layout_width="18dp" android:layout_height="18dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="3dp" android:layout_marginEnd="-2dp"
+                    android:background="@drawable/bg_tab_badge"
+                    android:gravity="center" android:text="2"
+                    android:textColor="@color/bkc_surface" android:textSize="10sp" android:textStyle="bold"
+                    android:visibility="gone" />
             </FrameLayout>
 
             <ImageButton android:id="@+id/btnMenu" android:layout_width="0dp" android:layout_height="44dp"
@@ -638,12 +647,12 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#EDEDF0"
+        android:background="@color/bkc_canvas"
         android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="58dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingStart="20dp"
@@ -654,31 +663,44 @@
                 android:layout_height="wrap_content"
                 android:text="@string/windows_title"
                 android:textColor="@color/bkc_ink"
-                android:textSize="22sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/windowCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:text="@string/windows_other"
                 android:textColor="@color/bkc_gray"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/btnWinSort"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_circle_blue"
-                android:src="@drawable/ic_win_sort"
-                android:tint="@color/bkc_surface"
-                android:contentDescription="@string/win_sort" />
         </LinearLayout>
+
+        <!-- 标签页搜索框：过滤标题/网址 -->
+        <EditText
+            android:id="@+id/windowSearch"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_search_field"
+            android:drawableStart="@drawable/ic_h_search"
+            android:drawablePadding="8dp"
+            android:hint="@string/win_search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/bkc_ink"
+            android:textColorHint="@color/bkc_gray"
+            android:textSize="13sp" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/windowRecycler"
