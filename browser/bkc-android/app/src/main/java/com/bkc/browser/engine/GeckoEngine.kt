@@ -134,7 +134,14 @@ class GeckoEngine private constructor(
                 runtime.webExtensionController
                     .ensureBuiltIn(location, "bkc-clean@bkc.browser")
                     .accept(
-                        { BkcLogger.i(TAG, "clean extension installed") },
+                        { ext ->
+                            BkcLogger.i(TAG, "clean extension installed")
+                            // rc19：资源统计改走扩展通道（内核 JSWindowActor 通道
+                            // 在真机失效），bridge 接收 probe.js 的 native message。
+                            if (ext != null) {
+                                BkcExtensionBridge.attach(runtime, ext)
+                            }
+                        },
                         { e -> BkcLogger.w(TAG, "clean extension install failed: ${e?.message}") },
                     )
                 BkcLogger.i(TAG, "clean extension install requested")
@@ -238,6 +245,12 @@ class GeckoEngine private constructor(
                     // 内容进程崩溃：GeckoView 会重启渲染进程，记录现场便于诊断
                     BkcLogger.e(TAG, "Content process CRASHED: $currentUri")
                     BkcLogger.breadcrumb("CONTENT CRASH: ${currentUri.take(80)}")
+                }
+
+                override fun onFirstContentfulPaint(session: GeckoSession) {
+                    // 壳层首屏证据：这条回调由 ContentDelegateParent 的
+                    // eventDispatcher 消息驱动，若计数增长说明 actor→Java 链通。
+                    BkcExtensionBridge.noteJavaFcp()
                 }
             })
         }

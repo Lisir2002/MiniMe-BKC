@@ -1,13 +1,17 @@
 {
   "manifest_version": 2,
   "name": "BKC Clean Search",
-  "version": "1.0",
-  "description": "Remove in-page App download prompts from search engines.",
+  "version": "1.1",
+  "description": "Remove in-page App download prompts; report page resource stats to the app.",
   "browser_specific_settings": {
     "gecko": {
       "id": "bkc-clean@bkc.browser"
     }
   },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "permissions": ["nativeMessaging"],
   "content_scripts": [
     {
       "matches": ["*://*.baidu.com/*", "*://*.baidu.cn/*"],
@@ -50,6 +54,12 @@
       "js": ["common.js", "douyin.js"],
       "run_at": "document_start",
       "all_frames": true
+    },
+    {
+      "matches": ["*://*/*"],
+      "js": ["probe.js"],
+      "run_at": "document_idle",
+      "all_frames": false
     }
   ]
 }

@@ -104,6 +104,7 @@ object BkcDiagnostics {
     )
 
     private val EVENTS = listOf(
+        t("events.extProbe", "扩展统计回传次数（当前主链）"),
         t("events.resourceProbe", "资源探测自触发次数（pageshow 链）"),
         t("events.pageReady", "页面首屏触发次数（FCP 链）"),
         t("events.directLink", "直链还原触发次数"),
@@ -116,8 +117,11 @@ object BkcDiagnostics {
 
     /** actor 消息通道健康度：区分「actor 没注册」与「FCP 事件链断了」。 */
     private val ACTOR_HEALTH = listOf(
-        b("probeActorAlive", "探测 actor 消息通道存活"),
-        t("probeActorUrl", "探测通道最近回传页面"),
+        b("probeActorAlive", "内核 actor 消息通道存活"),
+        t("probeActorUrl", "内核通道最近回传页面"),
+        b("extChannelAlive", "扩展统计通道存活（Java 收包）"),
+        t("extChannelUrl", "扩展通道最近回传页面"),
+        t("java.fcp", "Java 首屏回调次数（壳层证据）"),
         t("lastPageHost", "最近页面域名"),
         t("lastPageTs", "最近页面时间"),
         t("actorRegisterError", "actor 注册错误"),
@@ -195,33 +199,13 @@ object BkcDiagnostics {
     }
 
     /**
-     * 手动抓取当前页面的搜索结果列表。
-     *
-     * 写入递增 token 触发内核 observer，然后分两次延迟读取
-     * （actor 往返需要时间，单次读可能拿到 running 状态）。
-     * 回调参数为可直接展示的结果文本。
+     * 查看最近一次搜索结果抓取。
+     * rc19 起抓取由内置扩展 probe.js 在每个页面自动完成并经 native
+     * messaging 回传 App（内核 actor 通道在真机失效），这里只负责读取
+     * 最新结果展示。
      */
     fun probeSearch(onDone: (String) -> Unit) {
-        val token = System.currentTimeMillis().toString()
-        try {
-            GeckoPreferenceController.setGeckoPref(
-                SEARCH_TRIGGER,
-                token,
-                GeckoPreferenceController.PREF_BRANCH_USER,
-            ).accept(
-                {
-                    BkcLogger.i(TAG, "search probe triggered: $token")
-                    mainHandler.postDelayed({ readSearchOnce(onDone, retried = false) }, 700)
-                },
-                { e: Throwable? ->
-                    BkcLogger.w(TAG, "search probe write failed: ${e?.message}")
-                    onDone("触发失败：${e?.message ?: "未知错误"}")
-                },
-            )
-        } catch (t: Throwable) {
-            BkcLogger.w(TAG, "search probe threw: ${t.message}")
-            onDone("触发异常：${t.message ?: "未知"}")
-        }
+        readSearchOnce(onDone, retried = false)
     }
 
     private fun readSearchOnce(onDone: (String) -> Unit, retried: Boolean) {
