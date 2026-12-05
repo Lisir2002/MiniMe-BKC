@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 收藏/历史独立页面：全屏覆盖层，模仿参考图布局 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/libraryPage"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bkc_surface"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- 顶部导航：返回 / 收藏·历史·推送·追剧 / 搜索 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp">
+
+            <ImageButton
+                android:id="@+id/libBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_back"
+                android:src="@drawable/ic_nav_back"
+                android:tint="@color/bkc_ink" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/tabBookmarks"
+                    android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp"
+                    android:text="@string/lib_tab_bookmarks" android:textColor="@color/bkc_gray"
+                    android:textSize="16sp" />
+
+                <TextView android:id="@+id/tabHistory"
+                    android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp"
+                    android:text="@string/lib_tab_history" android:textColor="@color/bkc_gray"
+                    android:textSize="16sp" />
+
+                <TextView android:id="@+id/tabPush"
+                    android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp"
+                    android:text="@string/lib_tab_push" android:textColor="@color/bkc_gray"
+                    android:textSize="16sp" />
+
+                <TextView android:id="@+id/tabDrama"
+                    android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp"
+                    android:text="@string/lib_tab_drama" android:textColor="@color/bkc_gray"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/libSearch"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_search"
+                android:src="@drawable/ic_top_search"
+                android:tint="@color/bkc_ink" />
+        </LinearLayout>
+
+        <!-- 选中 tab 的下划线（跟随切换移动） -->
+        <View android:id="@+id/libTabUnderline"
+            android:layout_width="28dp" android:layout_height="3dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@color/bkc_blue" />
+
+        <!-- chip 筛选行 -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="10dp">
+
+            <LinearLayout android:id="@+id/libChips"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <!-- 收藏同步提示（仅收藏页显示） -->
+        <TextView android:id="@+id/libSyncHint"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:paddingTop="6dp" android:paddingBottom="10dp"
+            android:text="@string/lib_sync_hint" android:textColor="@color/bkc_gray"
+            android:textSize="13sp" android:visibility="gone" />
+
+        <!-- 分组列表 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/libList"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="96dp" />
+
+    </LinearLayout>
+
+    <!-- 底部浮动工具条 -->
+    <LinearLayout
+        android:id="@+id/libToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/bg_lib_toolbar"
+        android:elevation="8dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout android:id="@+id/libActionFolder"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                android:src="@drawable/ic_lib_folder_add" android:tint="@color/bkc_ink" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/lib_new_folder"
+                android:textColor="@color/bkc_ink" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/libActionClear"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                android:src="@drawable/ic_lib_trash" android:tint="@color/bkc_ink" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/lib_clear"
+                android:textColor="@color/bkc_ink" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/libActionEdit"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                android:src="@drawable/ic_lib_edit" android:tint="@color/bkc_ink" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/lib_edit"
+                android:textColor="@color/bkc_ink" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/libActionSync"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                android:src="@drawable/ic_lib_sync" android:tint="@color/bkc_ink" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:text="@string/lib_sync"
+                android:textColor="@color/bkc_ink" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

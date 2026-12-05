@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 标签数量徽标：墨色实心 + 白描边，黑白灰主题，叠在图标右上角。 -->
+<!-- 标签数量徽标：浅蓝实心 + 白描边，叠在图标右上角。
+     正常模式与无痕模式统一使用浅蓝角标。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
     <size android:width="18dp" android:height="18dp" />
-    <solid android:color="@color/bkc_ink" />
+    <solid android:color="@color/bkc_badge_blue" />
     <stroke android:width="1.5dp" android:color="@color/bkc_surface" />
 </shape>

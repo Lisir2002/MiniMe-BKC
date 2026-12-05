@@ -13,6 +13,8 @@
     <color name="bkc_blue">#2F7CF6</color>
     <color name="bkc_blue_deep">#1B5FD1</color>
     <color name="bkc_blue_pale">#EBF3FF</color>
+    <!-- 标签角标统一浅蓝（正常/无痕一致） -->
+    <color name="bkc_badge_blue">#5AC8FA</color>
     <color name="bkc_ai_from">#DFF1FF</color>
     <color name="bkc_ai_to">#F4FAFF</color>
     <color name="bkc_green">#34C759</color>

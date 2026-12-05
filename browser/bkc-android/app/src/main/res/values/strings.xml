@@ -132,4 +132,32 @@
     <string name="win_close_all">关闭全部标签页</string>
     <string name="win_subtitle_home">本地起始页</string>
     <string name="win_subtitle_internal">浏览器内部页</string>
+
+    <!-- 收藏/历史独立页面 -->
+    <string name="action_search">搜索</string>
+    <string name="lib_tab_bookmarks">收藏</string>
+    <string name="lib_tab_history">历史</string>
+    <string name="lib_tab_push">推送</string>
+    <string name="lib_tab_drama">追剧</string>
+    <string name="lib_sync_hint">“自动同步收藏” 未开启 · 立即开启</string>
+    <string name="lib_new_folder">新建文件夹</string>
+    <string name="lib_clear">清空</string>
+    <string name="lib_edit">编辑</string>
+    <string name="lib_done">完成</string>
+    <string name="lib_sync">收藏同步</string>
+    <string name="lib_type_web">网页</string>
+    <string name="lib_delete">删除</string>
+    <string name="lib_filter_all">全部</string>
+    <string name="lib_filter_web">网页</string>
+    <string name="lib_filter_news">资讯</string>
+    <string name="lib_filter_video">视频</string>
+    <string name="lib_filter_short">短剧</string>
+    <string name="lib_filter_novel">小说</string>
+    <string name="lib_filter_ai">AI对话</string>
+    <string name="lib_section_most">访问最多</string>
+    <string name="lib_section_today">今天</string>
+    <string name="lib_section_yesterday">昨天</string>
+    <string name="lib_empty">这里还没有内容</string>
+    <string name="lib_search_hint">搜索标题或网址</string>
+    <string name="lib_confirm_clear">确定清空全部？</string>
 </resources>

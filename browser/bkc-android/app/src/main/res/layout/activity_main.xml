@@ -127,18 +127,19 @@
                 android:stateListAnimator="@animator/tab_button_press"
                 android:background="?attr/selectableItemBackgroundBorderless">
 
-                <!-- 层叠卡片式标签图标（自绘 SVG，黑白灰） -->
-                <ImageView android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center"
+                <!-- 标签图标：普通模式=层叠卡片，无痕模式=幽灵图标（代码切换） -->
+                <ImageView android:id="@+id/navTabsIcon"
+                    android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center"
                     android:src="@drawable/ic_tabs_stack" android:tint="@color/bkc_ink" />
 
-                <!-- 独立数量徽标：右上角，与图标分离；单标签时隐藏，多标签显示 -->
+                <!-- 独立数量徽标：右上角；正常/无痕统一浅蓝角标；单标签隐藏 -->
                 <TextView android:id="@+id/navTabCount"
                     android:layout_width="18dp" android:layout_height="18dp"
                     android:layout_gravity="top|end"
                     android:layout_marginTop="3dp" android:layout_marginEnd="-2dp"
                     android:background="@drawable/bg_tab_badge"
                     android:gravity="center" android:text="2"
-                    android:textColor="@color/bkc_surface" android:textSize="10sp" android:textStyle="bold"
+                    android:textColor="@color/bkc_ink" android:textSize="10sp" android:textStyle="bold"
                     android:visibility="gone" />
             </FrameLayout>
 

@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var data: BrowserData
     private lateinit var tabAdapter: TabAdapter
     private lateinit var windowAdapter: WindowAdapter
+    private lateinit var libraryPage: LibraryPage
 
     private val homeTabs = mutableSetOf<Long>()
     private var webMode = true
@@ -73,6 +74,18 @@ class MainActivity : AppCompatActivity() {
         setupHome()
         setupMenu()
         setupWindows()
+
+        // 收藏/历史独立页面：手动 inflate 挂到根容器最上层（覆盖层），
+        // 避免 <include> 与 ViewBinding 的不确定性；点击条目回传壳层加载。
+        val libBinding = com.bkc.browser.databinding.PageLibraryBinding.inflate(
+            layoutInflater, binding.root, false,
+        )
+        binding.root.addView(libBinding.root)
+        libraryPage = LibraryPage(libBinding, data) { url ->
+            sessions.activeTab?.let { markWeb(it.id) }
+            sessions.activeTab?.session?.loadUri(url)
+            showBrowse()
+        }
 
         sessions.addChangeListener { refreshTabs() }
 
@@ -167,6 +180,11 @@ class MainActivity : AppCompatActivity() {
             if (inc) R.string.win_incognito_exit else R.string.home_item_incognito,
         )
         (binding.itemIncognito.getChildAt(1) as? android.widget.TextView)?.text = menuLabel
+        // 标签按钮图标：无痕模式换成幽灵图标，普通模式恢复层叠卡片图标。
+        // 角标（navTabCount）两模式统一浅蓝，不随模式变化。
+        binding.navTabsIcon.setImageResource(
+            if (inc) R.drawable.ic_h_incognito else R.drawable.ic_tabs_stack,
+        )
     }
 
     /**
@@ -771,105 +789,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showFavorite() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.home_item_favorite)
-            .setItems(arrayOf(getString(R.string.action_bookmarks), getString(R.string.action_history))) { _, which ->
-                if (which == 0) showBookmarks() else showHistory()
-            }
-            .show()
-    }
-
-    /**
-     * 可管理的收藏/历史对话框：单击打开、长按删除单条、中性按钮清空全部。
-     * 补齐了原来"只能看和跳转、无法删除/清空"的功能空白。
-     */
-    private fun showManagedList(
-        titleRes: Int,
-        items: List<Pair<String, String>>,
-        emptyMsg: Int,
-        confirmClear: Int,
-        deletedMsg: Int,
-        onDelete: (String) -> Unit,
-        onClear: () -> Unit,
-    ) {
-        if (items.isEmpty()) {
-            Toast.makeText(this, emptyMsg, Toast.LENGTH_SHORT).show()
-            return
-        }
-        val labels = items.map { "${it.first}\n${it.second}" }.toTypedArray()
-        val adapter = object : android.widget.ArrayAdapter<String>(
-            this, android.R.layout.simple_list_item_2, android.R.id.text1, labels,
-        ) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val view = super.getView(position, convertView, parent)
-                val t1 = view.findViewById<android.widget.TextView>(android.R.id.text1)
-                val t2 = view.findViewById<android.widget.TextView>(android.R.id.text2)
-                t1.text = items[position].first.ifBlank { items[position].second }
-                t2.text = items[position].second
-                t1.textSize = 14f
-                t2.textSize = 11f
-                t2.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.bkc_gray))
-                return view
-            }
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(titleRes)
-            .setAdapter(adapter) { _, which ->
-                val url = items[which].second
-                sessions.activeTab?.let { markWeb(it.id) }
-                sessions.activeTab?.session?.loadUri(url)
-                showBrowse()
-            }
-            .setNeutralButton(R.string.action_clear_all, null)
-            .setPositiveButton(android.R.string.ok, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.listView.setOnItemLongClickListener { _, _, position, _ ->
-                onDelete(items[position].second)
-                Toast.makeText(this, deletedMsg, Toast.LENGTH_SHORT).show()
-                // 刷新列表：重建对话框内容，简单可靠。
-                dialog.dismiss()
-                if (titleRes == R.string.action_bookmarks) showBookmarks() else showHistory()
-                true
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                AlertDialog.Builder(this)
-                    .setTitle(titleRes)
-                    .setMessage(confirmClear)
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        onClear()
-                        dialog.dismiss()
-                        Toast.makeText(this, R.string.msg_win_cleared, Toast.LENGTH_SHORT).show()
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
-            }
-        }
-        dialog.show()
+        // 收藏/历史已改为独立页面，页面内自带 tab 切换，直接打开收藏页。
+        libraryPage.open(true)
     }
 
     private fun showBookmarks() {
-        showManagedList(
-            R.string.action_bookmarks,
-            data.bookmarks.map { it.title to it.url },
-            R.string.empty_bookmarks,
-            R.string.confirm_clear_bookmarks,
-            R.string.msg_bookmark_deleted,
-            onDelete = { data.removeBookmark(it) },
-            onClear = { data.clearBookmarks() },
-        )
+        // 独立页面：收藏 / 历史 tab
+        libraryPage.open(true)
     }
 
     private fun showHistory() {
-        showManagedList(
-            R.string.action_history,
-            data.history.map { it.title to it.url },
-            R.string.empty_history,
-            R.string.confirm_clear_history,
-            R.string.msg_history_deleted,
-            onDelete = { data.removeHistory(it) },
-            onClear = { data.clearHistory() },
-        )
+        libraryPage.open(false)
     }
 
     private fun showDownloads() {
@@ -1048,6 +978,10 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (libraryPage.isOpen()) {
+            libraryPage.close()
+            return
+        }
         if (binding.windowManager.visibility == View.VISIBLE) {
             closeWindows()
             return
