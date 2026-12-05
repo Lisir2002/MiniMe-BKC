@@ -232,7 +232,18 @@ class GeckoEngine private constructor(
                     perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
                     hasUserGesture: Boolean,
                 ) {
-                    currentUri = url ?: BrowserEngine.HOME_URI
+                    // 【引擎行根因修复 rc33】GeckoView 在重定向、文档切换的间隙会回调
+                    // uri=null 或 about:blank 这类“无真实地址”的中间态。旧代码
+                    // `url ?: HOME_URI` 会把它当成首页写入 currentUri，污染 tab.uri。
+                    // 之后 onPageStop 用被污染的 tab.uri 判定“非搜索页”，引擎行就在
+                    // 百度/抖音“换词”这类没有 pending 兜底的加载中被 100% 隐藏。
+                    // 这里直接忽略无意义中间态，只在拿到真实 URL 时更新，保证
+                    // currentUri 始终等于最后加载的真实页面地址。
+                    if (url.isNullOrBlank() || url.equals("about:blank", true)) {
+                        BkcLogger.d(TAG, "onLocationChange ignored transient: $url")
+                        return
+                    }
+                    currentUri = url
                     BkcLogger.i(TAG, "onLocationChange: ${currentUri.take(160)}")
                     BkcLogger.breadcrumb("nav -> ${currentUri.take(80)}")
                     listeners.forEach { it.onLocationChange(currentUri) }

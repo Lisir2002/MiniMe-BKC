@@ -36,8 +36,8 @@ android {
         applicationId "com.bkc.browser"
         minSdk 26
         targetSdk 35
-        versionCode 32
-        versionName "0.0.1-rc32"
+        versionCode 33
+        versionName "0.0.1-rc33"
     }
 
     signingConfigs {
