@@ -11,7 +11,7 @@
   "background": {
     "scripts": ["background.js"]
   },
-  "permissions": ["nativeMessaging"],
+  "permissions": ["nativeMessaging", "geckoViewAddons"],
   "content_scripts": [
     {
       "matches": ["*://*.baidu.com/*", "*://*.baidu.cn/*"],
