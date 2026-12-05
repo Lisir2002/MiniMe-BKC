@@ -41,8 +41,14 @@ class GeckoEngine private constructor(
 
     override fun createSession(): EngineSession = GeckoSessionImpl(runtime).also { allSessions += it }
 
-    /** 抓取当前可见页缩略图（官方 capturePixels，异步；失败回调 null）。 */
-    override fun captureThumbnail(callback: (android.graphics.Bitmap?) -> Unit) {
+    /**
+     * 抓取当前可见页缩略图（异步；失败回调 null）。
+     *
+     * 注：capturePixels() 返回全屏原图（约 8MB），缩放到卡片尺寸的工作
+     * 交给 [com.bkc.browser.ui.TabThumbnailCache.put] 内的 normalize 统一完成，
+     * 这样缓存里只留小图，多张缩略图也不会互相挤掉。
+     */
+    override fun captureThumbnail(tabId: Long, callback: (android.graphics.Bitmap?) -> Unit) {
         try {
             geckoView.capturePixels().accept(
                 { bitmap -> callback(bitmap) },

@@ -81,8 +81,15 @@ class MainActivity : AppCompatActivity() {
                 // 首页是原生层，运行时抓图不可靠；用稳定的自绘缩略插画。
                 TabThumbnailCache.putArtwork(leaving.id, TabThumbnailCache.homeArtwork(this))
             } else {
-                // 普通网页：内核 capturePixels 抓 GeckoView 真实画面（put 内置空白检测）。
-                engine.captureThumbnail { bitmap -> TabThumbnailCache.put(leaving.id, bitmap) }
+                // 普通网页：内核缩放抓图（put 内置空白检测 + 缩放）。
+                // 关键：异步回调时可能已切到别的标签，必须校验 id 仍是目标，
+                // 否则会把新标签的画面存到旧标签名下（张冠李戴）。
+                val targetId = leaving.id
+                engine.captureThumbnail(targetId) { bitmap ->
+                    if (sessions.activeTab?.id == targetId) {
+                        TabThumbnailCache.put(targetId, bitmap)
+                    }
+                }
             }
         }
         sessions.setOnTabClosedHook { id -> TabThumbnailCache.remove(id) }
@@ -107,6 +114,48 @@ class MainActivity : AppCompatActivity() {
 
     private fun markHome(id: Long) { homeTabs.add(id) }
     private fun markWeb(id: Long) { homeTabs.remove(id) }
+
+    /**
+     * 新建首页标签的统一入口：先清掉共享的搜索框文本与 currentQuery，
+     * 否则新标签会继承上一个标签的搜索关键词；同时收起输入法。
+     */
+    private fun newHomeTab() {
+        binding.homeSearch.setText("")
+        currentQuery = ""
+        hideKeyboard()
+        sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
+    }
+
+    /** 收起软键盘（含对话框输入框），页面跳转/新建标签时调用。 */
+    private fun hideKeyboard() {
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+            as android.view.inputmethod.InputMethodManager
+        val token = currentFocus?.windowToken ?: binding.root.windowToken
+        imm.hideSoftInputFromWindow(token, 0)
+        binding.root.clearFocus()
+        binding.homeSearch.clearFocus()
+    }
+
+    /**
+     * 网页加载完成后，为当前活动标签抓一张小缩略图。
+     * 不再只在"切走时"抓——否则标签一直不切走就永远没有缩略图。
+     * 异步回调校验 id：若期间已切到别的标签则丢弃，避免张冠李戴。
+     */
+    private fun captureActiveThumb(tabId: Long) {
+        if (sessions.activeTab?.id != tabId) return
+        val tab = sessions.activeTab ?: return
+        if (tab.id in homeTabs || tab.uri == BrowserEngine.HOME_URI) {
+            TabThumbnailCache.putArtwork(tabId, TabThumbnailCache.homeArtwork(this))
+            return
+        }
+        // 稍等一帧，确保 compositor 已把新页面绘出，避免抓到过渡空白。
+        binding.root.postDelayed({
+            if (sessions.activeTab?.id != tabId) return@postDelayed
+            engine.captureThumbnail(tabId) { bitmap ->
+                if (sessions.activeTab?.id == tabId) TabThumbnailCache.put(tabId, bitmap)
+            }
+        }, 250)
+    }
 
     private fun showHome() {
         binding.browseLayer.visibility = View.GONE
@@ -154,9 +203,7 @@ class MainActivity : AppCompatActivity() {
         binding.tabRecycler.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         binding.tabRecycler.adapter = tabAdapter
-        binding.btnNewTab.setOnClickListener {
-            sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
-        }
+        binding.btnNewTab.setOnClickListener { newHomeTab() }
     }
 
     private fun refreshTabs() {
@@ -210,6 +257,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun navigate(input: String) {
         if (input.isBlank()) return
+        // 搜索/跳转发生即收起输入法：用户已确认输入，键盘应让出页面空间。
+        hideKeyboard()
         val word = input.trim()
         val uri = UrlUtils.resolve(word, data.searchEngine)
         // 只有“搜索词”才更新 currentQuery；输入 URL 时保留上一次的搜索词。
@@ -266,13 +315,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupQuickEngines() {
         // 六个入口顺序与 SearchEngines.ALL 一致：360 / 百度 / 抖音 / Bing / 搜狗 / 谷歌
-        val views = listOf(
+        val containers = listOf(
             binding.qSo360, binding.qBaidu, binding.qDouyin,
             binding.qBing, binding.qSogou, binding.qGoogle,
         )
-        views.forEachIndexed { index, view ->
+        // 原生 favicon 加载失败时回退的自绘图标（仅这 6 个引擎图标可联网，其余仍自绘）。
+        val fallbacks = listOf(
+            R.drawable.ic_q_360, R.drawable.ic_q_baidu, R.drawable.ic_q_douyin,
+            R.drawable.ic_q_bing, R.drawable.ic_q_sogou, R.drawable.ic_q_google,
+        )
+        val icons = listOf(
+            binding.qIcon360, binding.qIconBaidu, binding.qIconDouyin,
+            binding.qIconBing, binding.qIconSogou, binding.qIconGoogle,
+        )
+        containers.forEachIndexed { index, container ->
             val engine = SearchEngines.ALL[index]
-            view.setOnClickListener { searchWith(engine) }
+            container.setOnClickListener { searchWith(engine) }
+            EngineIconLoader.load(engine.key, engine.faviconUrl, fallbacks[index], icons[index])
         }
     }
 
@@ -282,6 +341,8 @@ class MainActivity : AppCompatActivity() {
      * 把上一引擎的 search URL 当成关键词（如搜狗搜索“https://cn.bing.com/search?q=…”）。
      */
     private fun searchWith(engine: SearchEngineDef) {
+        // 切换引擎搜索即视为一次跳转，收起输入法。
+        hideKeyboard()
         data.searchEngine = engine.searchUrl
         val word = currentSearchWord()
         if (word.isBlank()) {
@@ -391,7 +452,11 @@ class MainActivity : AppCompatActivity() {
             if (!success) {
                 BkcLogger.w(TAG, "page load stopped unsuccessfully: ${sessions.activeTab?.uri}")
             }
-            sessions.activeTab?.let { data.addHistory(it.title, it.uri) }
+            val tab = sessions.activeTab ?: return
+            data.addHistory(tab.title, tab.uri)
+            // 加载完成后为当前标签抓一张小缩略图。仅在成功时抓，且 captureActiveThumb
+            // 内部再次校验活动标签 id，避免后台标签的回调污染当前缩略图。
+            if (success) captureActiveThumb(tab.id)
         }
 
         // 直接以当前活动会话的真实状态为准，忽略回调参数（可能来自后台标签）。
@@ -495,9 +560,7 @@ class MainActivity : AppCompatActivity() {
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
-        binding.btnWinNew.setOnClickListener {
-            sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
-        }
+        binding.btnWinNew.setOnClickListener { newHomeTab() }
         binding.btnWinIncognito.setOnClickListener { placeholder() }
         binding.btnWinBack.setOnClickListener { closeWindows() }
         binding.btnWinClear.setOnClickListener {
@@ -559,7 +622,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.tab_quick_title)
             .setItems(labels) { _, which ->
                 when (which) {
-                    0 -> sessions.newTab(UrlUtils.aboutHome(), uiSessionListener).also { markHome(it.id) }
+                    0 -> newHomeTab()
                     1 -> {
                         if (sessions.allTabs.size <= 1) {
                             Toast.makeText(this, R.string.tab_last_one, Toast.LENGTH_SHORT).show()
@@ -585,9 +648,10 @@ class MainActivity : AppCompatActivity() {
                 TabThumbnailCache.putArtwork(cur.id, TabThumbnailCache.homeArtwork(this))
                 windowAdapter.notifyDataSetChanged()
             } else {
-                engine.captureThumbnail { bitmap ->
-                    if (bitmap != null) {
-                        TabThumbnailCache.put(cur.id, bitmap)
+                val targetId = cur.id
+                engine.captureThumbnail(targetId) { bitmap ->
+                    if (bitmap != null && sessions.activeTab?.id == targetId) {
+                        TabThumbnailCache.put(targetId, bitmap)
                         windowAdapter.notifyDataSetChanged()
                     }
                 }

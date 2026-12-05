@@ -21,25 +21,42 @@ import kotlin.math.max
  * 用 LruCache 限制内存，最多约 16MB。
  */
 object TabThumbnailCache {
-    private val cache: LruCache<Long, Bitmap> = object : LruCache<Long, Bitmap>(16 * 1024) {
+    /** 卡片预览最大边，超过则缩放，杜绝全屏原图挤爆缓存。 */
+    private const val MAX_EDGE = 640
+
+    private val cache: LruCache<Long, Bitmap> = object : LruCache<Long, Bitmap>(12 * 1024) {
         override fun sizeOf(key: Long, value: Bitmap): Int {
             return max(1, value.byteCount / 1024)
         }
 
-        override fun entryRemoved(
-            evicted: Boolean,
-            key: Long,
-            oldValue: Bitmap,
-            newValue: Bitmap?,
-        ) {
-            if (evicted && !oldValue.isRecycled) oldValue.recycle()
-        }
+        // 不在这里 recycle()：被 evict 的 Bitmap 可能仍被 RecyclerView 的
+        // ImageView 引用着显示，recycle 会让正在显示的卡片变空白/异常。
+        // 交给 GC 回收即可，缩略图已被缩到小图，常驻几张也不会占用过多内存。
     }
 
     fun put(id: Long, bitmap: Bitmap?) {
+        if (bitmap == null || bitmap.isRecycled) return
+        // 先缩到卡片尺寸再检测空白：小图采样更快，且缓存里只留小图。
+        val scaled = normalize(bitmap)
         // 空白图不入缓存，避免全白缩略图吞掉首字母占位。
-        if (bitmap == null || bitmap.isRecycled || isBlank(bitmap)) return
-        synchronized(this) { cache.put(id, bitmap) }
+        if (isBlank(scaled)) return
+        synchronized(this) { cache.put(id, scaled) }
+    }
+
+    /** 统一缩放到 MAX_EDGE 以内，双保险：即使引擎回调给了全屏图也不会撑爆缓存。 */
+    private fun normalize(bitmap: Bitmap): Bitmap {
+        val w = bitmap.width
+        val h = bitmap.height
+        val longest = max(w, h)
+        if (longest <= MAX_EDGE) return bitmap
+        val ratio = MAX_EDGE.toFloat() / longest
+        val nw = max(1, (w * ratio).toInt())
+        val nh = max(1, (h * ratio).toInt())
+        return try {
+            Bitmap.createScaledBitmap(bitmap, nw, nh, true)
+        } catch (t: Throwable) {
+            bitmap
+        }
     }
 
     /** 直接放入（用于已知有效的自绘插画，跳过检测）。 */

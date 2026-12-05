@@ -43,42 +43,42 @@
             <LinearLayout android:id="@+id/qSo360" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_360" />
+                <ImageView android:id="@+id/qIcon360" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_360" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
                     android:text="@string/q_so360" android:textColor="@color/bkc_ink" android:textSize="11sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/qBaidu" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_baidu" />
+                <ImageView android:id="@+id/qIconBaidu" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_baidu" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
                     android:text="@string/q_baidu" android:textColor="@color/bkc_ink" android:textSize="11sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/qDouyin" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_douyin" />
+                <ImageView android:id="@+id/qIconDouyin" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_douyin" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
                     android:text="@string/q_douyin" android:textColor="@color/bkc_ink" android:textSize="11sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/qBing" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_bing" />
+                <ImageView android:id="@+id/qIconBing" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_bing" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
                     android:text="@string/q_bing" android:textColor="@color/bkc_ink" android:textSize="11sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/qSogou" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_sogou" />
+                <ImageView android:id="@+id/qIconSogou" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_sogou" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
                     android:text="@string/q_sogou" android:textColor="@color/bkc_ink" android:textSize="11sp" />
             </LinearLayout>
             <LinearLayout android:id="@+id/qGoogle" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_google" />
+                <ImageView android:id="@+id/qIconGoogle" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_google" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
                     android:text="@string/q_google" android:textColor="@color/bkc_ink" android:textSize="11sp" />
             </LinearLayout>

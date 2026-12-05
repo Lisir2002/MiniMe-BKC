@@ -11,6 +11,8 @@ data class SearchEngineDef(
     val key: String,
     val label: String,
     val searchUrl: String,
+    /** 官方站点 favicon 地址，联网获取原生图标；失败时回退自绘 drawable。 */
+    val faviconUrl: String = "",
 ) {
     fun buildQuery(word: String): String = searchUrl + URLEncoder.encode(word, "UTF-8")
 }
@@ -25,12 +27,12 @@ object SearchEngines {
 
     /** 顺序即底部快捷栏从左到右：360 / 百度 / 抖音 / Bing / 搜狗 / 谷歌。 */
     val ALL: List<SearchEngineDef> = listOf(
-        SearchEngineDef(SO360, "360搜索", "https://www.so.com/s?q="),
-        SearchEngineDef(BAIDU, "百度", "https://www.baidu.com/s?wd="),
-        SearchEngineDef(DOUYIN, "抖音搜索", "https://www.douyin.com/search/"),
-        SearchEngineDef(BING, "Bing", "https://cn.bing.com/search?q="),
-        SearchEngineDef(SOGOU, "搜狗", "https://www.sogou.com/web?query="),
-        SearchEngineDef(GOOGLE, "谷歌", "https://www.google.com/search?q="),
+        SearchEngineDef(SO360, "360搜索", "https://www.so.com/s?q=", "https://www.so.com/favicon.ico"),
+        SearchEngineDef(BAIDU, "百度", "https://www.baidu.com/s?wd=", "https://www.baidu.com/favicon.ico"),
+        SearchEngineDef(DOUYIN, "抖音搜索", "https://www.douyin.com/search/", "https://www.douyin.com/favicon.ico"),
+        SearchEngineDef(BING, "Bing", "https://cn.bing.com/search?q=", "https://cn.bing.com/favicon.ico"),
+        SearchEngineDef(SOGOU, "搜狗", "https://www.sogou.com/web?query=", "https://www.sogou.com/favicon.ico"),
+        SearchEngineDef(GOOGLE, "谷歌", "https://www.google.com/search?q=", "https://www.google.com/favicon.ico"),
     )
 
     fun find(key: String): SearchEngineDef = ALL.firstOrNull { it.key == key } ?: ALL[0]
