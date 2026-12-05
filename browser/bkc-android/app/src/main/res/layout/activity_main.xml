@@ -49,6 +49,45 @@
                 android:textColor="@color/bkc_ink"
                 android:textSize="14sp" />
 
+            <!-- 当前搜索引擎胶囊：显示当前引擎，点击弹出下拉菜单切换。
+                 常驻显示，不依赖结果页判定；切换行为由代码按“是否结果页”决定本次刷新或下次生效。 -->
+            <LinearLayout
+                android:id="@+id/enginePill"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_engine_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="6dp">
+
+                <ImageView
+                    android:id="@+id/enginePillIcon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_q_baidu" />
+
+                <TextView
+                    android:id="@+id/enginePillLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:maxLines="1"
+                    android:text="@string/q_baidu"
+                    android:textColor="@color/bkc_graphite"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="2dp"
+                    android:src="@drawable/ic_pill_chevron" />
+            </LinearLayout>
+
             <!-- 刷新：紧跟搜索框右侧 -->
             <ImageButton android:id="@+id/btnReload" android:layout_width="42dp" android:layout_height="42dp"
                 android:src="@drawable/ic_reload"
