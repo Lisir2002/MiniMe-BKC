@@ -349,33 +349,76 @@ export function onPageReady(browsingContext) {
   }
 }
 
-/** 初始化：注册 actor + 首次自检 + 监听 trigger pref。 */
+/**
+ * 初始化：注册 actor + 首次自检 + 监听 trigger pref。
+ *
+ * 关键健壮性原则（rc14 修复）：三步必须各自独立 try/catch。
+ * 旧实现把三步塞进同一个 try，任一步抛错（典型：同名 actor 重复注册，
+ * 桌面端 DesktopActorRegistry 已注册过 BKC actor）都会让后面的自检与
+ * pref 写入被整体跳过——现象是诊断页所有 bkc.diag.* 全为“未知/—”。
+ * 现在即使 actor 注册失败，自检与 trigger 监听仍照常执行。
+ */
 export function init() {
+  setBool("initCalled", true);
+  setStr("diagVersion", "rc15");
+  setStr("phase", "init");
+
+  // 1) actor 注册：独立 try。重复注册错误视为“已注册”（能力其实在用）。
   try {
     if (Services.appinfo.processType === Services.appinfo.PROCESS_TYPE_DEFAULT) {
       lazy.ActorManagerParent.addJSWindowActors(BKC_WINDOW_ACTORS);
-      setBool("actorRegistered", true);
       dump("[BKC-DIAG] BKC collector actors registered\n");
     }
+    setBool("actorRegistered", true);
+  } catch (e) {
+    const msg = String(e && e.message ? e.message : e);
+    // 重复注册（already registered / duplicate）说明 actor 已在别处生效。
+    const already = /already|duplicate|exist/i.test(msg);
+    setBool("actorRegistered", already);
+    setStr("actorRegisterError", msg);
+    dump(`[BKC-DIAG] actor register issue: ${msg}\n`);
+  }
 
+  // 2) trigger pref 监听：独立 try，失败写入专门字段便于 App 侧呈现。
+  try {
     Services.prefs.addObserver(DIAG_PREFIX + "trigger", {
       observe(subject, topic, prefName) {
-        if (prefName === DIAG_PREFIX + "trigger") {
-          try {
-            Services.prefs.setBoolPref(DIAG_PREFIX + "trigger", false);
-          } catch (e) {}
-          runSelfCheck();
+        if (prefName !== DIAG_PREFIX + "trigger") {
+          return;
         }
+        // 只在被置为 true 时执行，避免复位 false 时再次触发造成重复自检。
+        let triggered = false;
+        try {
+          triggered = Services.prefs.getBoolPref(DIAG_PREFIX + "trigger", false);
+        } catch (e) {}
+        if (!triggered) {
+          return;
+        }
+        try {
+          Services.prefs.setBoolPref(DIAG_PREFIX + "trigger", false);
+        } catch (e) {}
+        runSelfCheck();
       },
     });
+    setBool("observerReady", true);
+    setStr("phase", "observer-ready");
+  } catch (e) {
+    setStr("observerError", String(e && e.message ? e.message : e));
+    dump(`[BKC-DIAG] trigger observer FAILED: ${e}\n`);
+  }
 
-    // 首帧之后跑一次自检（不阻塞启动）
+  // 3) 首次自检：直接触发一次（async，不阻塞启动），并保留 idleDispatch 兜底。
+  try {
+    runSelfCheck();
+  } catch (e) {
+    setStr("error", "selfCheck-call: " + (e && e.message ? e.message : e));
+  }
+  try {
     Services.tm.idleDispatchToMainThread(() => {
       runSelfCheck();
     });
-    dump("[BKC-DIAG] init done\n");
   } catch (e) {
-    setStr("error", "init: " + (e && e.message ? e.message : e));
-    dump(`[BKC-DIAG] init FAILED: ${e}\n`);
+    dump(`[BKC-DIAG] idleDispatch FAILED: ${e}\n`);
   }
+  dump("[BKC-DIAG] init done\n");
 }

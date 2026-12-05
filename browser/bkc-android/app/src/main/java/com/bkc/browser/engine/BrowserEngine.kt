@@ -24,6 +24,21 @@ interface BrowserEngine {
     /** 释放引擎持有的全局资源。 */
     fun shutdown()
 
+    /** 引擎是否已关闭（划掉任务后若为同一进程重开，需据此重建 runtime）。 */
+    val isShutdown: Boolean get() = false
+
+    /**
+     * 暂停所有会话正在播放的媒体。App 进入后台时调用，
+     * 避免主进程退出后音频子进程成为“孤儿”继续出声。
+     */
+    fun pauseAllMedia() {}
+
+    /**
+     * 设置所有会话的激活状态。后台设 false（ GeckoView 会挂起渲染与媒体、释放资源），
+     * 回到前台设 true。默认空实现，方便未来替换引擎时按需覆盖。
+     */
+    fun setSessionsActive(active: Boolean) {}
+
     companion object {
         /** 默认主页（内建起始页，不依赖网络）。 */
         const val HOME_URI = "about:home"

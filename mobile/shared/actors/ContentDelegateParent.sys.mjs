@@ -7,7 +7,7 @@ import { GeckoViewActorParent } from "resource://gre/modules/GeckoViewActorParen
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
-  BKCDiagnostics: "moz-src:///toolkit/components/bkc-sandbox/BKCDiagnostics.sys.mjs",
+  BKCDiagnostics: "resource://gre/modules/BKCDiagnostics.sys.mjs",
 });
 
 const { debug, warn } = GeckoViewUtils.initLogging("ContentDelegateParent");

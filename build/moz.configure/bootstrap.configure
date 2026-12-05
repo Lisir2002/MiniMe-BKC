@@ -282,12 +282,13 @@ def bootstrap_path(path, **kwargs):
         path = os.path.join(toolchains_base_dir, path_prefix, *path_parts)
         if want_bootstrap(path_parts[0]):
             exists = os.path.exists(path)
+            # Local BKC arm64 build: --enable-bootstrap=no-update means never
+            # contact the network. Fall back to the system tool when the cached
+            # artifact is missing (e.g. win64-only mozmake on a Linux host).
+            if "no-update" in enable_bootstrap:
+                return path if exists else None
             try:
-                # With --enable-bootstrap=no-update, we don't `try_bootstrap`, except
-                # when the toolchain can't be found.
-                if (
-                    "no-update" not in enable_bootstrap or not exists
-                ) and not try_bootstrap(exists):
+                if not try_bootstrap(exists):
                     # If there aren't toolchain artifacts to use for this build,
                     # don't return a path.
                     return None

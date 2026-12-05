@@ -10,6 +10,7 @@ import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.MediaSession
 
 /**
  * 基于 BKC GeckoView（163.0a1）的引擎实现。
@@ -31,7 +32,14 @@ class GeckoEngine private constructor(
 
     private var attached: GeckoSessionImpl? = null
 
-    override fun createSession(): EngineSession = GeckoSessionImpl(runtime)
+    @Volatile
+    private var shutdown: Boolean = false
+    override val isShutdown: Boolean get() = shutdown
+
+    /** 进程级跟踪所有会话，便于进入后台时统一暂停媒体/失活，根除孤儿音频。 */
+    private val allSessions = mutableListOf<GeckoSessionImpl>()
+
+    override fun createSession(): EngineSession = GeckoSessionImpl(runtime).also { allSessions += it }
 
     override fun attach(session: EngineSession) {
         val impl = session as? GeckoSessionImpl ?: return
@@ -42,10 +50,32 @@ class GeckoEngine private constructor(
         // 导致首次加载 data: URI 时 session 尚未就绪 → 白屏/闪退。
         impl.ensureOpened()
         geckoView.setSession(impl.session)
+        // 会话就绪意味着内核消息通道必然可用，补写一次能力门控，
+        // 兜住 runtime 刚创建时 EventDispatcher 尚未就绪导致的写入失败。
+        BkcCapabilities.reapply()
         BkcLogger.i(TAG, "attach session: opened=${impl.isOpened}")
     }
 
+    /**
+     * 暂停所有会话里正在播放的媒体。
+     * 关键：GeckoView 的解码在独立媒体进程，主进程被杀不会自动停声；
+     * 必须在 Activity.onStop / onTaskRemoved 主动调用本方法。
+     */
+    override fun pauseAllMedia() {
+        allSessions.forEach { it.pauseMedia() }
+        BkcLogger.i(TAG, "pauseAllMedia: ${allSessions.size} sessions")
+    }
+
+    /** 后台失活：让 GeckoView 挂起渲染/媒体并降低内存；回前台再激活。 */
+    override fun setSessionsActive(active: Boolean) {
+        allSessions.forEach { it.setActive(active) }
+        BkcLogger.i(TAG, "setSessionsActive($active): ${allSessions.size} sessions")
+    }
+
     override fun shutdown() {
+        if (shutdown) return
+        shutdown = true
+        pauseAllMedia()
         attached?.close()
         attached = null
         runtime.shutdown()
@@ -60,8 +90,16 @@ class GeckoEngine private constructor(
 
         /** 进程级单例：runtime 只创建一次（与 geckoview_example 一致）。 */
         fun getInstance(context: Context): GeckoEngine {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: create(context.applicationContext).also { INSTANCE = it }
+            val current = INSTANCE
+            if (current != null && !current.isShutdown) return current
+            // 划掉任务后若进程被保留，旧 runtime 已 shutdown 不可复用 → 重建。
+            return synchronized(this) {
+                val again = INSTANCE
+                if (again != null && !again.isShutdown) {
+                    again
+                } else {
+                    create(context.applicationContext).also { INSTANCE = it }
+                }
             }
         }
 
@@ -122,9 +160,25 @@ class GeckoEngine private constructor(
         private var forwardAvailable: Boolean = false
         private var opened: Boolean = false
 
+        /** 当前活动的媒体会话（网页播放音视频时由 GeckoView 激活），用于后台暂停。 */
+        private var activeMediaSession: MediaSession? = null
+
         val isOpened: Boolean get() = opened
 
         init {
+            // 追踪网页媒体会话：进入后台时对其 pause()，根除“杀后台仍出声”。
+            session.setMediaSessionDelegate(object : MediaSession.Delegate {
+                override fun onActivated(s: GeckoSession, mediaSession: MediaSession) {
+                    activeMediaSession = mediaSession
+                    BkcLogger.i(TAG, "mediaSession activated")
+                }
+
+                override fun onDeactivated(s: GeckoSession, mediaSession: MediaSession) {
+                    if (activeMediaSession === mediaSession) activeMediaSession = null
+                    BkcLogger.i(TAG, "mediaSession deactivated")
+                }
+            })
+
             session.setNavigationDelegate(object : GeckoSession.NavigationDelegate {
                 override fun onLocationChange(
                     session: GeckoSession,
@@ -226,9 +280,36 @@ class GeckoEngine private constructor(
             listeners += listener
         }
 
+        /** 暂停本会话正在播放的媒体（含网页 <video>/<audio>）。 */
+        internal fun pauseMedia() {
+            if (!opened) return
+            try {
+                activeMediaSession?.let {
+                    BkcLogger.i(TAG, "pauseMedia: stopping active media session")
+                    it.stop()
+                }
+                // 双保险：即便 mediaSession 尚未激活，stop() 也会终止仍在进行的媒体加载。
+                session.stop()
+            } catch (t: Throwable) {
+                BkcLogger.w(TAG, "pauseMedia error: ${t.message}")
+            }
+        }
+
+        /** 会话激活/失活：后台失活让 GeckoView 挂起渲染与媒体、释放资源。 */
+        internal fun setActive(active: Boolean) {
+            if (!opened) return
+            try {
+                session.setActive(active)
+                BkcLogger.i(TAG, "setActive($active)")
+            } catch (t: Throwable) {
+                BkcLogger.w(TAG, "setActive error: ${t.message}")
+            }
+        }
+
         override fun close() {
             if (opened) {
                 BkcLogger.i(TAG, "session.close")
+                pauseMedia()
                 session.close()
                 opened = false
             }

@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        engine = BkcApplication.from(application).engine
+        engine = BkcApplication.from(application).obtainEngine()
         data = BrowserData(this)
         sessions = SessionManager(engine)
 
@@ -598,24 +598,34 @@ class MainActivity : AppCompatActivity() {
             setPadding(48, 24, 48, 8)
             setTextIsSelectable(true)
         }
+        // 诊断项较多，包一层滚动容器，避免小屏被裁掉看不到关键信息。
+        val scroll = android.widget.ScrollView(ctx).apply {
+            addView(
+                message,
+                android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+        // 打开即触发一次内核自检，并在 400/1200/2600ms 三次读取中实时刷新，
+        // 避免“自检异步但只读一次 → 全是—”。
         fun refresh() {
-            BkcDiagnostics.read { result -> message.text = result }
+            message.text = getString(R.string.diag_loading)
+            BkcDiagnostics.ensureFresh(
+                onProgress = { text -> message.text = text },
+                onDone = { text -> message.text = text },
+            )
         }
         val dialog = AlertDialog.Builder(ctx)
             .setTitle(R.string.settings_diagnostics)
             .setMessage(R.string.diag_hint)
-            .setView(message)
+            .setView(scroll)
             .setPositiveButton(R.string.diag_recheck, null)
             .setNegativeButton(android.R.string.ok, null)
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                message.text = getString(R.string.diag_loading)
-                BkcDiagnostics.trigger {
-                    // 内核自检是异步的，延迟读回结果。
-                    message.postDelayed({ refresh() }, 800)
-                }
-            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { refresh() }
         }
         dialog.show()
         refresh()
@@ -704,8 +714,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // 从后台回到前台：恢复会话激活状态，网页媒体可正常播放。
+        if (::sessions.isInitialized) {
+            engine.setSessionsActive(true)
+            BkcLogger.i(TAG, "onStart: sessions activated")
+        }
+    }
+
+    override fun onStop() {
+        // 进入后台（含按 Home、切 App、锁屏）：先暂停所有媒体，再让会话失活。
+        // 关键：GeckoView 媒体解码在独立子进程，主进程被系统回收后不会自动停声；
+        // 必须在此主动 stop()，否则用户“杀后台”后视频仍在播放声音。
+        if (::sessions.isInitialized) {
+            engine.pauseAllMedia()
+            engine.setSessionsActive(false)
+            BkcLogger.i(TAG, "onStop: media paused, sessions deactivated")
+        }
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        // 兜底：即便 onStop 未走到（极端时序），销毁时也确保停声。
+        if (::engine.isInitialized) {
+            engine.pauseAllMedia()
+        }
         super.onDestroy()
-        sessions.destroy()
+        if (::sessions.isInitialized) {
+            sessions.destroy()
+        }
     }
 }

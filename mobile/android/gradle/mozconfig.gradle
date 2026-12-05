@@ -306,7 +306,13 @@ if (sourceRepoFile.canRead()) {
 // `delegate` refers to the RepositoryHandler that receives method calls.
 // In Kotlin, pass `this`.
 gradle.ext.configureMavenRepositories = { handler ->
+    // Local BKC build: plugin marker artifacts (e.g. kotlin-dsl) resolve only
+    // through the dedicated Gradle Plugin Portal repository handler.
+    handler.gradlePluginPortal()
     gradle.mozconfig.substs.GRADLE_MAVEN_REPOSITORIES.each { repository ->
+        if (repository =~ /plugins\.gradle\.org/) {
+            return
+        }
         handler.maven {
             url = repository
             if (gradle.mozconfig.substs.ALLOW_INSECURE_GRADLE_REPOSITORIES) {

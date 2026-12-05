@@ -14,11 +14,163 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PdfJs: "resource://pdf.js/PdfJs.sys.mjs",
   GeckoViewPreferences:
     "moz-src:///mobile/shared/components/geckoview/GeckoViewPreferences.sys.mjs",
-  BKCDiagnostics:
-    "moz-src:///toolkit/components/bkc-sandbox/BKCDiagnostics.sys.mjs",
 });
 
 const { debug, warn } = GeckoViewUtils.initLogging("Startup");
+
+// BKC 诊断自举（不依赖任何后续模块）：本模块一被加载就留下痕迹，
+// 用于区分“GeckoViewStartup 没被加载”与“诊断模块加载失败”。
+try {
+  Services.prefs.setCharPref("bkc.diag.startupModuleLoaded", "rc16");
+} catch (e) {}
+
+// 内联自检是否已安装（父进程只装一次）。
+let bkcInlineDiagInstalled = false;
+
+/**
+ * 内联自检：完全不依赖 BKCDiagnostics 模块，直接读内核真实 pref 并写回
+ * bkc.diag.*。目的有两个：
+ *   1. 即使诊断模块加载失败，诊断页也永远有真实数据可看；
+ *   2. App 点“重新自检”时会重新读取，能反映 App 后写入的门控值
+ *      （BkcCapabilities 是带重试的，可能晚于内核启动才写成功）。
+ */
+function runBkcInlineCheck() {
+  try {
+    const prefs = Services.prefs;
+    const get = name => {
+      try {
+        return prefs.getBoolPref(name, false);
+      } catch (e) {
+        return false;
+      }
+    };
+    const put = (name, value) => {
+      try {
+        prefs.setBoolPref("bkc.diag." + name, !!value);
+      } catch (e) {}
+    };
+    put("jspi", get("javascript.options.wasm_js_promise_integration"));
+    put("sandboxEnabled", get("bkc.sandbox.enabled"));
+    put("fileChannel", get("bkc.sandbox.content.fileChannel.enabled"));
+    put("agent", get("bkc.sandbox.agent.enabled"));
+    put("collectorDom", get("bkc.collector.dom.enabled"));
+    put("collectorAdShield", get("bkc.collector.adShield.enabled"));
+    put("collectorDirectLinks", get("bkc.collector.directLinks.enabled"));
+    try {
+      prefs.setCharPref("bkc.diag.inlineCheck", "rc16");
+    } catch (e) {}
+  } catch (e) {}
+}
+
+/**
+ * 内联兜底：诊断模块加载失败时，直接把 BKC 采集器 actor 注册到 GeckoView，
+ * 保证“能力本身仍然可用”，而不是因为一个诊断文件的加载问题让能力一起失效。
+ */
+function registerBkcActorsInline() {
+  const bkcActors = {
+    BKCVirtualList: {
+      parent: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCVirtualListParent.sys.mjs",
+      },
+      child: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCVirtualListChild.sys.mjs",
+      },
+      includeChrome: true,
+      allFrames: true,
+      remoteTypes: ["web", "privilegedabout", "extension"],
+      enablePreference: "bkc.collector.dom.enabled",
+    },
+    BKCDOMEvent: {
+      parent: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCDOMEventParent.sys.mjs",
+      },
+      child: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCDOMEventChild.sys.mjs",
+        events: { click: {}, submit: {}, change: {}, input: {} },
+      },
+      includeChrome: true,
+      allFrames: true,
+      remoteTypes: ["web", "privilegedabout", "extension"],
+      enablePreference: "bkc.collector.dom.enabled",
+    },
+    BKCDirectLink: {
+      parent: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCDirectLinkParent.sys.mjs",
+      },
+      child: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCDirectLinkChild.sys.mjs",
+      },
+      includeChrome: true,
+      allFrames: true,
+      remoteTypes: ["web", "privilegedabout", "extension"],
+      enablePreference: "bkc.collector.dom.enabled",
+    },
+    BKCAdShield: {
+      parent: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCAdShieldParent.sys.mjs",
+      },
+      child: {
+        esModuleURI:
+          "moz-src:///toolkit/components/bkc-collector/content/BKCAdShieldChild.sys.mjs",
+      },
+      includeChrome: true,
+      allFrames: true,
+      remoteTypes: ["web", "privilegedabout", "extension"],
+      enablePreference: "bkc.collector.adShield.enabled",
+    },
+  };
+  try {
+    lazy.ActorManagerParent.addJSWindowActors(bkcActors);
+    try {
+      Services.prefs.setBoolPref("bkc.diag.actorRegistered", true);
+    } catch (e) {}
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const already = /already|duplicate|exist/i.test(msg);
+    try {
+      Services.prefs.setBoolPref("bkc.diag.actorRegistered", already);
+      Services.prefs.setCharPref(
+        "bkc.diag.actorRegisterError",
+        "inline: " + msg.slice(0, 300)
+      );
+    } catch (e2) {}
+  }
+}
+function installBkcInlineDiag() {
+  if (bkcInlineDiagInstalled) {
+    return;
+  }
+  bkcInlineDiagInstalled = true;
+  runBkcInlineCheck();
+  try {
+    Services.prefs.addObserver("bkc.diag.trigger", {
+      observe(subject, topic, prefName) {
+        if (prefName !== "bkc.diag.trigger") {
+          return;
+        }
+        // 只在被置为 true 时响应，避免 set false 再次回调形成抖动。
+        let triggered = false;
+        try {
+          triggered = Services.prefs.getBoolPref("bkc.diag.trigger", false);
+        } catch (e) {}
+        if (!triggered) {
+          return;
+        }
+        try {
+          Services.prefs.setBoolPref("bkc.diag.trigger", false);
+        } catch (e) {}
+        runBkcInlineCheck();
+      },
+    });
+  } catch (e) {}
+}
 
 function InitLater(fn, object, name) {
   return DelayedInit.schedule(fn, object, name, 15000 /* 15s max wait */);
@@ -216,12 +368,74 @@ export class GeckoViewStartup {
           lazy.ActorManagerParent.addJSWindowActors(JSWINDOWACTORS);
           lazy.ActorManagerParent.addJSProcessActors(JSPROCESSACTORS);
 
-          // BKC 内核能力：注册采集器 actor + 运行时自检（结果写入 bkc.diag.*
-          // pref 供 App 诊断页读回）。全部在诊断模块内 try/catch，绝不影响启动。
+          // BKC 诊断自举：不依赖任何模块，先证明父进程 startup 确实走到了这里。
+          // 若诊断页连 startupSeen 都读不到，问题在启动钩子本身；
+          // 若 startupSeen 有值而 initCalled 没有，问题在诊断模块。
           try {
-            lazy.BKCDiagnostics.init();
+            Services.prefs.setBoolPref("bkc.diag.startupSeen", true);
+            Services.prefs.setCharPref("bkc.diag.startupStage", "parent-startup");
+          } catch (e) {}
+
+          // 先装内联自检：它不依赖任何模块，保证诊断页始终有真实数据。
+          installBkcInlineDiag();
+
+          // BKC 内核能力：注册采集器 actor + 运行时自检（结果写入 bkc.diag.*
+          // pref 供 App 诊断页读回）。这里用显式 import 而不是 lazy getter，
+          // 一旦加载失败就把原始错误写进 bkc.diag.loadError，App 可直接展示，
+          // 不再出现“全是未知、但不知道为什么”的盲区。
+          //
+          // 双路径回退：优先 resource://gre/modules/（omni.ja 的 modules/ 目录，
+          // 最稳定），失败再退 moz-src://（源码树布局）。任一成功都会记录
+          // bkc.diag.loadVia，便于长期确认运行时用的是哪一份。
+          let bkcDiag = null;
+          let bkcErrText = "";
+          try {
+            bkcDiag = ChromeUtils.importESModule(
+              "resource://gre/modules/BKCDiagnostics.sys.mjs",
+              { global: "current" }
+            );
+            try {
+              Services.prefs.setCharPref("bkc.diag.loadVia", "resource");
+            } catch (e) {}
           } catch (e) {
-            warn`BKC diagnostics init failed: ${e}`;
+            bkcErrText = "resource: " + String((e && e.message) || e);
+            try {
+              bkcDiag = ChromeUtils.importESModule(
+                "moz-src:///toolkit/components/bkc-sandbox/BKCDiagnostics.sys.mjs",
+                { global: "current" }
+              );
+              try {
+                Services.prefs.setCharPref("bkc.diag.loadVia", "moz-src");
+              } catch (e2) {}
+            } catch (e3) {
+              bkcErrText +=
+                " | moz-src: " + String((e3 && e3.message) || e3);
+            }
+          }
+
+          if (bkcDiag) {
+            try {
+              bkcDiag.init();
+              try {
+                Services.prefs.setCharPref("bkc.diag.loadError", "");
+              } catch (e) {}
+            } catch (e) {
+              const initErr = "init: " + String((e && e.message) || e);
+              try {
+                Services.prefs.setCharPref("bkc.diag.loadError", initErr);
+              } catch (e2) {}
+              warn`BKC diagnostics init failed: ${e}`;
+            }
+          } else {
+            // 模块加载失败：至少把采集器 actor 内联注册上，保证能力可用。
+            registerBkcActorsInline();
+            try {
+              Services.prefs.setCharPref(
+                "bkc.diag.loadError",
+                bkcErrText.slice(0, 400)
+              );
+            } catch (e) {}
+            warn`BKC diagnostics module load failed: ${bkcErrText}`;
           }
 
           GeckoViewUtils.addLazyGetter(this, "GeckoViewSessionStore", {

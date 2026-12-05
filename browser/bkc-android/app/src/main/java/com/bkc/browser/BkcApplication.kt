@@ -88,6 +88,18 @@ class BkcApplication : Application() {
         BkcLogger.i(TAG, "Application.onTerminate")
     }
 
+    /**
+     * 取得当前存活的引擎。划掉任务后若进程被系统保留，旧 runtime 已 shutdown；
+     * 此时重新创建，避免用户立刻重开 App 时复用已关闭的 runtime 而崩溃。
+     */
+    fun obtainEngine(): BrowserEngine {
+        if (!::engine.isInitialized || engine.isShutdown) {
+            BkcLogger.w(TAG, "engine was shutdown, recreating for foreground")
+            engine = GeckoEngine.getInstance(this)
+        }
+        return engine
+    }
+
     companion object {
         private const val TAG = "BkcApplication"
         fun from(application: Application): BkcApplication = application as BkcApplication

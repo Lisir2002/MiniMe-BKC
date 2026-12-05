@@ -36,8 +36,8 @@ android {
         applicationId "com.bkc.browser"
         minSdk 26
         targetSdk 35
-        versionCode 13
-        versionName "0.0.1-rc13"
+        versionCode 16
+        versionName "0.0.1-rc16"
     }
 
     signingConfigs {
@@ -72,6 +72,13 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+
+    androidResources {
+        // omni.ja（内核全部 JS 与资源，约 19MB）保持不压缩存储：
+        // 压缩时 GeckoView 必须在启动阶段先把它整体解压到内存，既拖慢首屏，
+        // 也在低内存设备上增加失败概率。官方 Fenix 同样使用 noCompress 'ja'。
+        noCompress 'ja'
     }
 
     compileOptions {
