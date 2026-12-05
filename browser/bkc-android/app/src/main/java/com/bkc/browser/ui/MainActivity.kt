@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         setupTabs()
         setupUrlBar()
         setupNavigation()
+        setupBookmark() // 顶部收藏按钮：接上收藏/取消收藏监听（此前在隐藏容器从未启用）
         setupHome()
         setupMenu()
         setupWindows()
@@ -276,9 +277,9 @@ class MainActivity : AppCompatActivity() {
         }
         refreshNavButtons()
         val tabCount = sessions.allTabs.size
-        // 徽标：单标签时隐藏（图标本身已表达"标签"语义），多标签才显示数量。
+        // 数量徽标：单标签也显示（用户要求始终显示当前标签数）。
         binding.navTabCount.text = tabCount.toString()
-        binding.navTabCount.visibility = if (tabCount > 1) View.VISIBLE else View.GONE
+        binding.navTabCount.visibility = View.VISIBLE
         binding.homeTabCount.text = tabCount.toString()
         val baseTitle = active?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
         // 无痕态全局标识：主界面地址栏标题带"无痕"前缀，一眼可辨当前模式。

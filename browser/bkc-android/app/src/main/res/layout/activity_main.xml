@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/bkc_surface">
 
-    <!-- 浏览层：GeckoView 与导航控件，ID 保持不变 -->
+    <!-- 浏览层：顶部搜索区 → 引擎行 → 内容区 → 底部工具栏，职权分明 -->
     <LinearLayout
         android:id="@+id/browseLayer"
         android:layout_width="match_parent"
@@ -23,6 +23,132 @@
             android:progressTint="@color/bkc_blue"
             android:progressBackgroundTint="@color/bkc_transparent" />
 
+        <!-- 顶部搜索区：搜索框 + 刷新 + 收藏（页面操作职权集中于此） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@drawable/bg_toolbar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp">
+
+            <!-- 搜索框：点击弹出地址/搜索输入（ID 保持不变，代码复用） -->
+            <TextView
+                android:id="@+id/navAddress"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_urlbar"
+                android:ellipsize="middle"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
+                android:paddingStart="14dp"
+                android:paddingEnd="10dp"
+                android:text="@string/app_name"
+                android:textColor="@color/bkc_ink"
+                android:textSize="14sp" />
+
+            <!-- 刷新：紧跟搜索框右侧 -->
+            <ImageButton android:id="@+id/btnReload" android:layout_width="42dp" android:layout_height="42dp"
+                android:src="@drawable/ic_reload"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_reload" />
+
+            <!-- 收藏：刷新右侧，收藏态由代码切换实心/描边 -->
+            <ImageButton android:id="@+id/btnStar" android:layout_width="42dp" android:layout_height="42dp"
+                android:src="@drawable/ic_star"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_bookmark" />
+        </LinearLayout>
+
+        <!-- 搜索引擎快捷栏：紧贴搜索框下方，横向「图标 + 文字」，weight 均分自适应不超屏。
+             仅在搜索引擎结果页显示，进入具体结果网页时隐藏。 -->
+        <LinearLayout
+            android:id="@+id/engineBar"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@color/bkc_surface"
+            android:orientation="horizontal"
+            android:divider="@drawable/bg_engine_divider"
+            android:dividerPadding="11dp"
+            android:showDividers="middle"
+            android:visibility="gone">
+
+            <LinearLayout android:id="@+id/qSo360" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
+                android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp">
+                <ImageView android:id="@+id/qIcon360" android:layout_width="19dp" android:layout_height="19dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_q_360" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="3dp" android:gravity="start|center_vertical"
+                    android:maxLines="1" android:ellipsize="end"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
+                    android:text="@string/q_so360" android:textColor="@color/bkc_ink" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/qBaidu" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
+                android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp">
+                <ImageView android:id="@+id/qIconBaidu" android:layout_width="19dp" android:layout_height="19dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_q_baidu" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="3dp" android:gravity="start|center_vertical"
+                    android:maxLines="1" android:ellipsize="end"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
+                    android:text="@string/q_baidu" android:textColor="@color/bkc_ink" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/qDouyin" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
+                android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp">
+                <ImageView android:id="@+id/qIconDouyin" android:layout_width="19dp" android:layout_height="19dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_q_douyin" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="3dp" android:gravity="start|center_vertical"
+                    android:maxLines="1" android:ellipsize="end"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
+                    android:text="@string/q_douyin" android:textColor="@color/bkc_ink" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/qBing" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
+                android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp">
+                <ImageView android:id="@+id/qIconBing" android:layout_width="19dp" android:layout_height="19dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_q_bing" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="3dp" android:gravity="start|center_vertical"
+                    android:maxLines="1" android:ellipsize="end"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
+                    android:text="@string/q_bing" android:textColor="@color/bkc_ink" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/qSogou" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
+                android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp">
+                <ImageView android:id="@+id/qIconSogou" android:layout_width="19dp" android:layout_height="19dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_q_sogou" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="3dp" android:gravity="start|center_vertical"
+                    android:maxLines="1" android:ellipsize="end"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
+                    android:text="@string/q_sogou" android:textColor="@color/bkc_ink" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/qGoogle" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
+                android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="2dp">
+                <ImageView android:id="@+id/qIconGoogle" android:layout_width="19dp" android:layout_height="19dp"
+                    android:scaleType="fitCenter" android:src="@drawable/ic_q_google" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="3dp" android:gravity="start|center_vertical"
+                    android:maxLines="1" android:ellipsize="end"
+                    android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp"
+                    android:autoSizeMaxTextSize="11sp" android:autoSizeStepGranularity="1sp"
+                    android:text="@string/q_google" android:textColor="@color/bkc_ink" android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- 内容区：GeckoView 渲染搜索结果网页 -->
         <FrameLayout
             android:id="@+id/contentContainer"
@@ -30,61 +156,7 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- 底部搜索引擎快捷栏：仅在搜索引擎结果页显示，进入具体结果网页时隐藏 -->
-        <LinearLayout
-            android:id="@+id/engineBar"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:background="@color/bkc_surface"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <LinearLayout android:id="@+id/qSo360" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
-                android:orientation="vertical">
-                <ImageView android:id="@+id/qIcon360" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_360" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                    android:text="@string/q_so360" android:textColor="@color/bkc_ink" android:textSize="11sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/qBaidu" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
-                android:orientation="vertical">
-                <ImageView android:id="@+id/qIconBaidu" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_baidu" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                    android:text="@string/q_baidu" android:textColor="@color/bkc_ink" android:textSize="11sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/qDouyin" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
-                android:orientation="vertical">
-                <ImageView android:id="@+id/qIconDouyin" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_douyin" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                    android:text="@string/q_douyin" android:textColor="@color/bkc_ink" android:textSize="11sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/qBing" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
-                android:orientation="vertical">
-                <ImageView android:id="@+id/qIconBing" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_bing" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                    android:text="@string/q_bing" android:textColor="@color/bkc_ink" android:textSize="11sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/qSogou" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
-                android:orientation="vertical">
-                <ImageView android:id="@+id/qIconSogou" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_sogou" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                    android:text="@string/q_sogou" android:textColor="@color/bkc_ink" android:textSize="11sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/qGoogle" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:background="?attr/selectableItemBackground" android:gravity="center"
-                android:orientation="vertical">
-                <ImageView android:id="@+id/qIconGoogle" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_q_google" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-                    android:text="@string/q_google" android:textColor="@color/bkc_ink" android:textSize="11sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- 底部导航栏 -->
+        <!-- 底部固定工具栏：纯导航职权（后退/前进/标签/菜单/主页） -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
@@ -95,35 +167,20 @@
             android:paddingEnd="6dp">
 
             <ImageButton android:id="@+id/btnBack" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.65" android:src="@drawable/ic_nav_back"
+                android:layout_weight="1" android:src="@drawable/ic_nav_back"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_back" />
 
             <ImageButton android:id="@+id/btnForward" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.65" android:src="@drawable/ic_forward"
+                android:layout_weight="1" android:src="@drawable/ic_forward"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_forward" />
-
-            <TextView
-                android:id="@+id/navAddress"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_weight="2.0"
-                android:background="@drawable/bg_urlbar"
-                android:ellipsize="middle"
-                android:gravity="center"
-                android:maxLines="1"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/app_name"
-                android:textColor="@color/bkc_ink"
-                android:textSize="13sp" />
 
             <FrameLayout
                 android:id="@+id/btnWindowsNav"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
-                android:layout_weight="0.65"
+                android:layout_weight="1"
                 android:stateListAnimator="@animator/tab_button_press"
                 android:background="?attr/selectableItemBackgroundBorderless">
 
@@ -132,29 +189,28 @@
                     android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center"
                     android:src="@drawable/ic_tabs_stack" android:tint="@color/bkc_ink" />
 
-                <!-- 独立数量徽标：右上角；正常/无痕统一浅蓝角标；单标签隐藏 -->
+                <!-- 数量徽标：右上角；正常/无痕统一浅蓝角标；单标签也显示 -->
                 <TextView android:id="@+id/navTabCount"
                     android:layout_width="18dp" android:layout_height="18dp"
                     android:layout_gravity="top|end"
                     android:layout_marginTop="3dp" android:layout_marginEnd="-2dp"
                     android:background="@drawable/bg_tab_badge"
-                    android:gravity="center" android:text="2"
-                    android:textColor="@color/bkc_ink" android:textSize="10sp" android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:gravity="center" android:text="1"
+                    android:textColor="@color/bkc_ink" android:textSize="10sp" android:textStyle="bold" />
             </FrameLayout>
 
             <ImageButton android:id="@+id/btnMenu" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.65" android:src="@drawable/ic_menu"
+                android:layout_weight="1" android:src="@drawable/ic_menu"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_settings" />
 
             <ImageButton android:id="@+id/btnHome" android:layout_width="0dp" android:layout_height="44dp"
-                android:layout_weight="0.65" android:src="@drawable/ic_nav_home"
+                android:layout_weight="1" android:src="@drawable/ic_nav_home"
                 android:tint="@color/bkc_ink" android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/action_home" />
         </LinearLayout>
 
-        <!-- 保留原有 ID 的隐藏容器：标签栏与前进/刷新/收藏，功能由多窗口页与菜单承载 -->
+        <!-- 保留原有 ID 的隐藏容器：标签栏与地址输入，功能由多窗口页与顶部搜索区承载 -->
         <LinearLayout
             android:id="@+id/tabStrip"
             android:layout_width="0dp"
@@ -162,7 +218,7 @@
             android:visibility="gone"
             android:orientation="horizontal">
 
-            <!-- 地址输入框保留 ID 供程序化搜索/历史回填使用，界面上由底部地址栏统一承载 -->
+            <!-- 地址输入框保留 ID 供程序化搜索/历史回填使用 -->
             <EditText
                 android:id="@+id/urlBar"
                 android:layout_width="0dp"
@@ -186,10 +242,6 @@
 
             <ImageButton android:id="@+id/btnNewTab" android:layout_width="0dp" android:layout_height="0dp"
                 android:src="@drawable/ic_plus" android:contentDescription="@string/action_new_tab" />
-            <ImageButton android:id="@+id/btnReload" android:layout_width="0dp" android:layout_height="0dp"
-                android:src="@drawable/ic_reload" android:contentDescription="@string/action_reload" />
-            <ImageButton android:id="@+id/btnStar" android:layout_width="0dp" android:layout_height="0dp"
-                android:src="@drawable/ic_star" android:contentDescription="@string/action_bookmark" />
         </LinearLayout>
     </LinearLayout>
 
