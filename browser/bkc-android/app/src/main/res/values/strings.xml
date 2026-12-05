@@ -96,9 +96,6 @@
     <string name="q_sogou">搜狗</string>
     <string name="q_google">谷歌</string>
     <string name="msg_engine_set">已设为默认：%1$s</string>
-    <!-- 引擎胶囊切换提示 -->
-    <string name="msg_engine_switched_reload">已切换到%1$s，正在重新搜索</string>
-    <string name="msg_engine_switched_next">已切换到%1$s，下次搜索生效</string>
     <string name="windows_title">本机标签页</string>
     <string name="windows_other">其他</string>
     <string name="win_clear">清空标签</string>

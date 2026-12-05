@@ -382,7 +382,6 @@ class MainActivity : AppCompatActivity() {
         binding.navAddress.setOnClickListener { showAddressInput() }
 
         setupQuickEngines()
-        setupEnginePill()
     }
 
     private fun setupQuickEngines() {
@@ -404,90 +403,6 @@ class MainActivity : AppCompatActivity() {
             val engine = SearchEngines.ALL[index]
             container.setOnClickListener { searchWith(engine) }
             EngineIconLoader.load(engine.key, engine.faviconUrl, fallbacks[index], icons[index])
-        }
-    }
-
-    /** 引擎胶囊的原生图标加载失败时回退的自绘图标。 */
-    private fun engineFallbackIcon(key: String): Int = when (key) {
-        SearchEngines.SO360 -> R.drawable.ic_q_360
-        SearchEngines.BAIDU -> R.drawable.ic_q_baidu
-        SearchEngines.DOUYIN -> R.drawable.ic_q_douyin
-        SearchEngines.BING -> R.drawable.ic_q_bing
-        SearchEngines.SOGOU -> R.drawable.ic_q_sogou
-        SearchEngines.GOOGLE -> R.drawable.ic_q_google
-        else -> R.drawable.ic_q_bing
-    }
-
-    /** 顶部搜索框右侧的引擎胶囊：常驻显示当前默认引擎，点击弹出切换菜单。 */
-    private fun setupEnginePill() {
-        binding.enginePill.setOnClickListener { showEnginePillPicker() }
-        refreshEnginePill()
-    }
-
-    /** 把当前默认引擎的图标与名称刷新到胶囊上。 */
-    private fun refreshEnginePill() {
-        val current = SearchEngines.find(SearchEngines.keyOf(data.searchEngine))
-        binding.enginePillLabel.text = current.label
-        EngineIconLoader.load(
-            current.key, current.faviconUrl,
-            engineFallbackIcon(current.key), binding.enginePillIcon,
-        )
-    }
-
-    /**
-     * 胶囊下拉：列出六大引擎，点选后按当前页面状态决定行为——
-     * 仍在搜索结果页 → 本次立即用当前关键词在新引擎重新搜索；
-     * 正在浏览具体网页 → 只设为默认引擎，下次搜索才生效，不打断当前页。
-     */
-    private fun showEnginePillPicker() {
-        val engines = SearchEngines.ALL
-        val currentKey = SearchEngines.keyOf(data.searchEngine)
-        val labels = engines.map { it.label }.toTypedArray()
-        val items = engines.map { engine ->
-            mapOf(
-                "icon" to engineFallbackIcon(engine.key),
-                "label" to engine.label,
-                "check" to if (engine.key == currentKey) "✓" else "",
-            )
-        }
-        val adapter = android.widget.SimpleAdapter(
-            this, items, R.layout.item_engine_pill,
-            arrayOf("icon", "label", "check"),
-            intArrayOf(R.id.engineIcon, R.id.engineName, R.id.engineCheck),
-        ).apply {
-            setViewBinder { view, value, _ ->
-                when (view.id) {
-                    R.id.engineIcon -> (view as android.widget.ImageView).setImageResource(value as Int)
-                    R.id.engineCheck -> (view as android.widget.TextView).text = value as String
-                    R.id.engineName -> (view as android.widget.TextView).text = value as String
-                    else -> false
-                }
-                true
-            }
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.settings_search_engine)
-            .setAdapter(adapter) { _, which ->
-                val selected = engines[which]
-                applyEngineFromPill(selected)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun applyEngineFromPill(engine: SearchEngineDef) {
-        data.searchEngine = engine.searchUrl
-        refreshEnginePill()
-        val inResults = SearchEngines.isSearchResultsPage(sessions.activeTab?.uri)
-        if (inResults) {
-            Toast.makeText(
-                this, getString(R.string.msg_engine_switched_reload, engine.label), Toast.LENGTH_SHORT,
-            ).show()
-            searchWith(engine)
-        } else {
-            Toast.makeText(
-                this, getString(R.string.msg_engine_switched_next, engine.label), Toast.LENGTH_SHORT,
-            ).show()
         }
     }
 
@@ -1052,7 +967,6 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.settings_search_engine)
             .setSingleChoiceItems(labels, checked) { dialog, which ->
                 data.searchEngine = engines[which].searchUrl
-                refreshEnginePill()
                 Toast.makeText(this, getString(R.string.msg_engine_set, engines[which].label), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
