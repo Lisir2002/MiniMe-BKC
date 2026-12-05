@@ -58,19 +58,20 @@ object SearchEngines {
         return when {
             host == "so.com" || host.endsWith(".so.com") ||
                 host == "haosou.com" || host.endsWith(".haosou.com") ->
-                path == "/s" || path == "/s/"
+                path == "/s" || path.startsWith("/s/")
+            // 百度 PC/移动版：/s?wd=… 、/s?word=… 、m.baidu.com/s?word=… 均属结果页。
             host == "baidu.com" || host.endsWith(".baidu.com") ||
                 host == "baidu.cn" || host.endsWith(".baidu.cn") ->
-                path == "/s" || path == "/s/"
+                path == "/s" || path.startsWith("/s/")
             host == "douyin.com" || host.endsWith(".douyin.com") ->
                 path.startsWith("/search")
             host == "bing.com" || host.endsWith(".bing.com") ->
-                path == "/search" || path == "/search/"
+                path == "/search" || path.startsWith("/search/")
             host == "sogou.com" || host.endsWith(".sogou.com") ->
                 path == "/web" || path.startsWith("/web/")
             host == "google.com" || host.endsWith(".google.com") ||
                 host == "google.com.hk" || host.endsWith(".google.com.hk") ->
-                path == "/search"
+                path == "/search" || path.startsWith("/search/")
             else -> false
         }
     }

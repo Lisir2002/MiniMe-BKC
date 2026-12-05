@@ -221,16 +221,24 @@ class MainActivity : AppCompatActivity() {
         binding.searchLayer.visibility = View.GONE
         binding.browseLayer.visibility = View.VISIBLE
         closeMenu()
-        updateEngineBar(sessions.activeTab?.uri)
+        // 引擎栏不在每次 showBrowse 时切换（导航中间态会频繁调用本方法，
+        // 造成 GeckoView 视口抖动与点击落空）。统一在 onPageStop 加载完成后校正。
     }
 
     /**
      * 引擎快捷栏只在“搜索引擎结果页”显示。
      * 点进具体结果网页后，即使仍在 browseLayer，也隐藏这一行，把空间还给内容。
+     *
+     * 关键修复（rc30）：始终以“当前活动标签的真实 uri”为准，不依赖导航回调参数
+     * （回调可能来自后台标签或加载中间态）。且只在可见性真正变化时 setVisibility，
+     * 避免 contentContainer 反复 resize 导致 GeckoView 视口抖动、点击落空。
      */
-    private fun updateEngineBar(uri: String?) {
-        binding.engineBar.visibility =
-            if (SearchEngines.isSearchResultsPage(uri)) View.VISIBLE else View.GONE
+    private fun updateEngineBar(uri: String? = null) {
+        val effective = uri ?: sessions.activeTab?.uri
+        val want = if (SearchEngines.isSearchResultsPage(effective)) View.VISIBLE else View.GONE
+        if (binding.engineBar.visibility != want) {
+            binding.engineBar.visibility = want
+        }
     }
 
     private fun syncLayer() {
@@ -490,13 +498,29 @@ class MainActivity : AppCompatActivity() {
                 uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("file://") -> {
                     markWeb(tab.id)
                     showBrowse()
-                    // 搜索结果页显示引擎栏，进入具体结果网页则隐藏
-                    updateEngineBar(uri)
+                    // 关键：导航中间态不切换引擎栏。加载过程中 URL 会多次变化，
+                    // 若此时反复 setVisibility，contentContainer（GeckoView）高度反复
+                    // 变化 56dp，视口 reflow 会让用户点击落空、引擎栏停在错误状态。
+                    // 统一在 onPageStop 加载完成后一次性校正。
                 }
                 else -> return
             }
             // 导航完成后立即同步前进/后退按钮：GeckoView 的 canGo* 回调可能晚于 location 变化。
             refreshNavButtons()
+        }
+
+        /**
+         * 页面里 target="_blank" / window.open 的链接（如百度“大家还在搜”词条）。
+         * 内核默认会丢弃这类新窗口请求，导致用户点击没反应。
+         * 修复：在当前活动标签打开该链接——移动端浏览器的通用做法。
+         */
+        override fun onNewTabRequested(uri: String) {
+            if (uri.isBlank()) return
+            BkcLogger.breadcrumb("UI: new-tab request -> ${uri.take(80)}")
+            val tab = sessions.activeTab ?: return
+            markWeb(tab.id)
+            tab.session.loadUri(uri)
+            showBrowse()
         }
 
         override fun onPageStop(success: Boolean) {
@@ -508,6 +532,10 @@ class MainActivity : AppCompatActivity() {
             val tab = sessions.activeTab ?: return
             // 无痕会话不写入历史（内核不落库，全靠壳层控制）。
             if (!tab.isPrivate) data.addHistory(tab.title, tab.uri)
+            // 加载完成后一次性校正引擎栏：以当前标签真实 uri 为准，
+            // 修复“搜索结果页因中间态 url 误判导致引擎行消失且不恢复”的问题。
+            // 放在加载完成而非导航中间态，避免 GeckoView 视口反复 resize。
+            updateEngineBar(tab.uri)
             // 加载完成后为当前标签抓一张小缩略图。仅在成功时抓，且 captureActiveThumb
             // 内部再次校验活动标签 id，避免后台标签的回调污染当前缩略图。
             if (success) captureActiveThumb(tab.id)

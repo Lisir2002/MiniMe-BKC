@@ -108,6 +108,8 @@ interface SessionListener {
     fun onProgress(progress: Int) {}
     fun onCanGoBackChanged(canGoBack: Boolean) {}
     fun onCanGoForwardChanged(canGoForward: Boolean) {}
+    /** 页面请求以 target="_blank" 等新窗口方式打开链接。壳层应在当前标签打开，避免点击无响应。 */
+    fun onNewTabRequested(uri: String) {}
 }
 
 /** 引擎工厂：由 Application 注入具体实现。 */

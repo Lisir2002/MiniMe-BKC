@@ -256,6 +256,24 @@ class GeckoEngine private constructor(
                     listeners.forEach { it.onPageStart(request.uri) }
                     return null // null = ALLOW，遵循源码约定
                 }
+
+                /**
+                 * 处理 target="_blank" / window.open 的新窗口请求。
+                 * 此前未实现，GeckoView 默认丢弃请求 → 用户点这类链接“没反应”。
+                 * 修复：回调壳层在当前标签打开该链接（移动端浏览器通用做法），
+                 * 返回 null 阻止内核再建无人 attach 的孤儿 session。
+                 * loadUri 通过主线程 post 延迟，避免在新窗口回调里重入导航。
+                 */
+                override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+                    BkcLogger.i(TAG, "onNewSession: ${uri.take(160)}")
+                    // window.open() 常见的 about:blank 占位无需处理；真正链接才交给壳层。
+                    if (uri.isNotBlank() && !uri.equals("about:blank", true)) {
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            listeners.forEach { it.onNewTabRequested(uri) }
+                        }
+                    }
+                    return null
+                }
             })
 
             session.setProgressDelegate(object : GeckoSession.ProgressDelegate {
