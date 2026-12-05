@@ -133,6 +133,10 @@ function registerBkcActorsInline() {
       child: {
         esModuleURI:
           "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeChild.sys.mjs",
+        events: {
+          DOMContentLoaded: { mozSystemGroup: true },
+          pageshow: { mozSystemGroup: true },
+        },
       },
       includeChrome: true,
       allFrames: false,

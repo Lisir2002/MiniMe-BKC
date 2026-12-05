@@ -61,6 +61,9 @@ function safeCount(doc, selector) {
   }
 }
 
+/** 进程级“存活探针已发送”标记（每个 content 进程只发一次）。 */
+let gHelloSent = false;
+
 export class BKCResourceProbeChild extends JSWindowActorChild {
   receiveMessage({ name, data }) {
     switch (name) {
@@ -71,6 +74,47 @@ export class BKCResourceProbeChild extends JSWindowActorChild {
       default:
         return undefined;
     }
+  }
+
+  /**
+   * 自触发入口：actor 定义挂了 DOMContentLoaded / pageshow（mozSystemGroup），
+   * 每个顶层文档载入完成后自动统计一次并回传 parent，累计进 bkc.diag.media.*。
+   *
+   * 选择这条链路的原因：GeckoView:FirstContentfulPaint 依赖
+   * ContentDelegateChild → Parent 的消息链，在真机上从未到达（rc13–rc17
+   * 计数始终为 0）。actor 事件注册是 JSWindowActor 协议自身的能力，
+   * 由 ActorManager 直接派发，不经过任何业务模块，是最短的可靠路径。
+   */
+  handleEvent(event) {
+    // actor 实例与文档一一对应，_bkcProbed 保证每页只统计一次。
+    if (this._bkcProbed) {
+      return;
+    }
+    this._bkcProbed = true;
+
+    try {
+      // 门控默认 true；pref 关闭时零开销。
+      let enabled = true;
+      try {
+        enabled = Services.prefs.getBoolPref("bkc.collector.media.enabled", true);
+      } catch (e) {}
+      if (!enabled) {
+        return;
+      }
+
+      // 存活探针：证明 content→parent 消息通道真实可用。
+      if (!gHelloSent) {
+        gHelloSent = true;
+        this.sendAsyncMessage("BKCResourceProbe:Hello", {
+          url: String(this.contentWindow?.location?.href || "").slice(0, 300),
+        });
+      }
+
+      const res = this.scan();
+      if (res && res.ok) {
+        this.sendAsyncMessage("BKCResourceProbe:Stats", res);
+      }
+    } catch (e) {}
   }
 
   /**

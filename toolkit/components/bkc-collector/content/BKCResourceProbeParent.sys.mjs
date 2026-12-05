@@ -12,6 +12,11 @@
 
 const ACTOR_NAME = "BKCResourceProbe";
 
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  BKCDiagnostics: "resource://gre/modules/BKCDiagnostics.sys.mjs",
+});
+
 function noContext(reason) {
   return { ok: false, error: reason };
 }
@@ -60,8 +65,22 @@ export class BKCResourceProbeParent extends JSWindowActorParent {
     }
   }
 
+  /**
+   * 接收 child 自触发推送（rc18 起）：
+   *   - Hello：存活探针，证明 content→parent 消息通道可用；
+   *   - Stats：页面资源统计，累计进 bkc.diag.media.*。
+   * 两者全部 try/catch，绝不影响页面加载。
+   */
   receiveMessage(message) {
-    // 单向查询模型，父侧无需处理 child 主动推送。
+    try {
+      const { name, data } = message;
+      if (name === "BKCResourceProbe:Hello") {
+        lazy.BKCDiagnostics.noteProbeAlive(data && data.url);
+      } else if (name === "BKCResourceProbe:Stats") {
+        lazy.BKCDiagnostics.onResourceProbeStats(data || {});
+      }
+    } catch (e) {}
+    return undefined;
   }
 }
 

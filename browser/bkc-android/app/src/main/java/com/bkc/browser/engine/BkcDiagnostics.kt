@@ -104,13 +104,24 @@ object BkcDiagnostics {
     )
 
     private val EVENTS = listOf(
-        t("events.pageReady", "页面首屏触发次数"),
+        t("events.resourceProbe", "资源探测自触发次数（pageshow 链）"),
+        t("events.pageReady", "页面首屏触发次数（FCP 链）"),
         t("events.directLink", "直链还原触发次数"),
         t("events.adShield", "广告净化触发次数"),
         t("events.virtualList", "虚拟列表触发次数"),
         t("events.domEvent", "DOM 事件采集次数"),
         t("events.searchList", "搜索结果抓取次数"),
         t("events.total", "采集总触发次数"),
+    )
+
+    /** actor 消息通道健康度：区分「actor 没注册」与「FCP 事件链断了」。 */
+    private val ACTOR_HEALTH = listOf(
+        b("probeActorAlive", "探测 actor 消息通道存活"),
+        t("probeActorUrl", "探测通道最近回传页面"),
+        t("lastPageHost", "最近页面域名"),
+        t("lastPageTs", "最近页面时间"),
+        t("actorRegisterError", "actor 注册错误"),
+        t("searchTriggerError", "搜索抓取监听错误"),
     )
 
     private val DETAIL = listOf(
@@ -126,7 +137,7 @@ object BkcDiagnostics {
     )
 
     private val ALL_NAMES: List<String> = (
-        CHAIN_BOOT + CAPABILITY + REAL_GATES + MEDIA + SEARCH + EVENTS + DETAIL
+        CHAIN_BOOT + CAPABILITY + REAL_GATES + MEDIA + SEARCH + EVENTS + ACTOR_HEALTH + DETAIL
         ).map { it.pref }.distinct()
 
     /** 读取并格式化全部诊断项。 */
@@ -142,6 +153,7 @@ object BkcDiagnostics {
                     appendSection(sb, "资源获取真实生效（累计）", MEDIA, byName)
                     appendSection(sb, "搜索结果列表获取", SEARCH, byName)
                     appendSection(sb, "网页触发计数", EVENTS, byName)
+                    appendSection(sb, "actor 通道健康", ACTOR_HEALTH, byName)
                     appendSection(sb, "自检详情", DETAIL, byName)
                     onResult(sb.toString())
                 },

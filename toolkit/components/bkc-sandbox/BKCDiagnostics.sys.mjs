@@ -43,6 +43,8 @@ const SEARCH_HOSTS = [
 const SEARCH_PATH_HINT = /\/s\b|\/search\b|\/web\b/i;
 let lastScanTs = 0;
 const SCAN_THROTTLE_MS = 1500;
+/** child 自触发统计的独立节流（与 onPageReady 互不影响）。 */
+let lastProbeTs = 0;
 
 // 与 DesktopActorRegistry 中 BKC 段一致的 actor 定义，迁到 GeckoView。
 const BKC_WINDOW_ACTORS = {
@@ -114,6 +116,12 @@ const BKC_WINDOW_ACTORS = {
     child: {
       esModuleURI:
         "moz-src:///toolkit/components/bkc-collector/content/BKCResourceProbeChild.sys.mjs",
+      // 自触发事件：不依赖 GeckoView:FirstContentfulPaint（rc17 证明该链
+      // 可能断裂）。child 在每个顶层文档载入完成后自动统计并回传 parent。
+      events: {
+        DOMContentLoaded: { mozSystemGroup: true },
+        pageshow: { mozSystemGroup: true },
+      },
     },
     includeChrome: true,
     allFrames: false,
@@ -129,6 +137,9 @@ const eventCounts = {
   adShield: 0,
   pageReady: 0,
   searchList: 0,
+  // rc18：child 自触发链路（不依赖 FirstContentfulPaint）。
+  resourceProbe: 0,
+  probeAlive: 0,
 };
 
 /**
@@ -346,6 +357,68 @@ export function noteActorEvent(kind) {
   eventCounts[kind] += 1;
   setStr("events." + kind, eventCounts[kind]);
   setStr("events.total", Object.values(eventCounts).reduce((a, b) => a + b, 0));
+}
+
+/**
+ * child 存活探针：content 进程的 BKCResourceProbeChild 首次成功发消息时
+ * 调用。它证明「JSWindowActor 消息通道」真实可用，与 FirstContentfulPaint
+ * 链路（pageReady）互相独立，用来区分两条链路谁断了。
+ */
+export function noteProbeAlive(url) {
+  setBool("probeActorAlive", true);
+  setStr("probeActorUrl", String(url || "").slice(0, 200));
+  noteActorEvent("probeAlive");
+}
+
+/**
+ * child 自触发的资源统计回传入口（rc18）。
+ *
+ * 与 onPageReady 的差异：onPageReady 由 ContentDelegateParent 的
+ * FirstContentfulPaint 消息驱动（真机上该事件未到达），本函数由
+ * actor 的 pageshow/DOMContentLoaded 事件直接驱动——actor 事件注册
+ * 是 JSWindowActor 协议自身能力，不经过任何业务模块，链路最短。
+ */
+export function onResourceProbeStats(res) {
+  try {
+    if (!res || !res.ok) {
+      setStr("media.lastError", (res && res.error) || "scan failed");
+      return;
+    }
+
+    const now = Date.now();
+    // 节流：同一时刻只有一个文档的统计会落账。
+    if (now - lastProbeTs < SCAN_THROTTLE_MS) return;
+    lastProbeTs = now;
+
+    noteActorEvent("resourceProbe");
+    setStr("lastPageHost", hostOf(res.url || ""));
+    setStr("lastPageTs", now);
+
+    accumulateMedia("video", res.video || 0);
+    accumulateMedia("audio", res.audio || 0);
+    accumulateMedia("image", res.image || 0);
+    accumulateMedia("file", res.file || 0);
+    mediaTotals.pageCount += 1;
+    setStr("media.pages", mediaTotals.pageCount);
+    setStr("media.lastUrl", String(res.url || "").slice(0, 300));
+    setStr("media.lastTs", now);
+    setStr(
+      "media.lastSummary",
+      `video=${res.video} audio=${res.audio} image=${res.image} file=${res.file}`
+    );
+    dump(`[BKC-DIAG] resourceProbe: ${res.url || ""} (v=${res.video} a=${res.audio} i=${res.image} f=${res.file})\n`);
+  } catch (e) {
+    dump(`[BKC-DIAG] onResourceProbeStats error: ${e}\n`);
+  }
+}
+
+/** 从 URL 提取 host，失败回退到字符串前段。 */
+function hostOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch (e) {
+    return String(url || "").replace(/^https?:\/\//, "").split("/")[0].slice(0, 80);
+  }
 }
 
 /**
