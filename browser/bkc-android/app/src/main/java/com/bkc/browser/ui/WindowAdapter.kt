@@ -14,22 +14,28 @@ import java.util.Locale
 /**
  * 多窗口页标签卡片适配器。
  * - 当前标签：墨色描边 + "当前"徽标（黑白灰主题）。
- * - 站点首字母：从标题/域名提取，避免依赖缩略图。
- * - 支持按标题或网址关键字过滤。
+ * - 首页标签：语义标题"首页"，内部 data: URI 不原样暴露。
+ * - 真实缩略图优先；无有效缓存时回退到站点首字母占位。
+ * - 支持按标题或网址关键字过滤 + 空态。
  */
 class WindowAdapter(
     private val onSelect: (Long) -> Unit,
     private val onClose: (Long) -> Unit,
+    private val onLongAction: (Long) -> Unit,
 ) : RecyclerView.Adapter<WindowAdapter.VH>() {
 
     private var allTabs: List<SessionManager.Tab> = emptyList()
     private var visible: List<SessionManager.Tab> = emptyList()
     private var activeId: Long = -1
+    private var homeIds: Set<Long> = emptySet()
     private var keyword: String = ""
 
-    fun submit(tabs: List<SessionManager.Tab>, activeId: Long) {
+    var onEmptyChanged: ((Boolean) -> Unit)? = null
+
+    fun submit(tabs: List<SessionManager.Tab>, activeId: Long, homeIds: Set<Long>) {
         this.allTabs = tabs
         this.activeId = activeId
+        this.homeIds = homeIds
         applyFilter()
     }
 
@@ -44,10 +50,11 @@ class WindowAdapter(
             allTabs
         } else {
             allTabs.filter {
-                it.title.lowercase(Locale.ROOT).contains(keyword) ||
-                    it.uri.lowercase(Locale.ROOT).contains(keyword)
+                displayTitle(it).lowercase(Locale.ROOT).contains(keyword) ||
+                    displayUri(it).lowercase(Locale.ROOT).contains(keyword)
             }
         }
+        onEmptyChanged?.invoke(visible.isEmpty() && allTabs.isNotEmpty())
         notifyDataSetChanged()
     }
 
@@ -55,10 +62,27 @@ class WindowAdapter(
         val root: View = itemView.findViewById(R.id.windowCardRoot)
         val title: TextView = itemView.findViewById(R.id.windowTitle)
         val url: TextView = itemView.findViewById(R.id.windowUrl)
+        val favicon: TextView = itemView.findViewById(R.id.windowFavicon)
         val initial: TextView = itemView.findViewById(R.id.windowInitial)
         val thumb: ImageView = itemView.findViewById(R.id.windowThumb)
         val current: TextView = itemView.findViewById(R.id.windowCurrent)
         val close: ImageButton = itemView.findViewById(R.id.windowClose)
+    }
+
+    private fun isHome(tab: SessionManager.Tab): Boolean =
+        tab.id in homeIds || tab.uri == HOME_URI || tab.uri.startsWith("data:")
+
+    /** 语义标题：首页显示"首页"，其余显示真实标题。 */
+    private fun displayTitle(tab: SessionManager.Tab): String = when {
+        isHome(tab) -> "首页"
+        else -> tab.title.ifBlank { "新标签" }
+    }
+
+    /** URI 友好化：内部 data:/about: 不再原样暴露。 */
+    private fun displayUri(tab: SessionManager.Tab): String = when {
+        isHome(tab) -> "本地起始页"
+        tab.uri.startsWith("about:") -> "浏览器内部页"
+        else -> tab.uri
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -68,10 +92,10 @@ class WindowAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val tab = visible[position]
-        holder.title.text = tab.title.ifBlank { holder.itemView.context.getString(R.string.app_name) }
-        holder.url.text = tab.uri
-        holder.initial.text = initialOf(tab)
-        // 真实缩略图优先；无缓存时回退到站点首字母占位。
+        holder.title.text = displayTitle(tab)
+        holder.url.text = displayUri(tab)
+        holder.favicon.text = initialOf(tab)
+
         val bitmap = TabThumbnailCache.get(tab.id)
         if (bitmap != null && !bitmap.isRecycled) {
             holder.thumb.setImageBitmap(bitmap)
@@ -80,18 +104,22 @@ class WindowAdapter(
         } else {
             holder.thumb.visibility = View.GONE
             holder.initial.visibility = View.VISIBLE
+            holder.initial.text = initialOf(tab)
         }
+
         val active = tab.id == activeId
         holder.root.setBackgroundResource(
             if (active) R.drawable.bg_window_card_active else R.drawable.bg_window_card,
         )
         holder.current.visibility = if (active) View.VISIBLE else View.GONE
         holder.itemView.setOnClickListener { onSelect(tab.id) }
+        holder.itemView.setOnLongClickListener { onLongAction(tab.id); true }
         holder.close.setOnClickListener { onClose(tab.id) }
     }
 
-    /** 站点首字母：优先取域名去 www 后的首字符，退化到标题首字符。 */
+    /** 站点首字母：首页取"首"，其余优先域名去 www 后的首字符。 */
     private fun initialOf(tab: SessionManager.Tab): String {
+        if (isHome(tab)) return "首"
         val host = runCatching { java.net.URI(tab.uri).host }.getOrNull()
         val source = host?.removePrefix("www.")?.takeIf { it.isNotBlank() }
             ?: tab.title.takeIf { it.isNotBlank() }
@@ -100,4 +128,8 @@ class WindowAdapter(
     }
 
     override fun getItemCount(): Int = visible.size
+
+    companion object {
+        private const val HOME_URI = "about:home"
+    }
 }

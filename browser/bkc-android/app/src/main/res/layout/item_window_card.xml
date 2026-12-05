@@ -93,6 +93,19 @@
         android:paddingEnd="6dp"
         android:background="@color/bkc_surface">
 
+        <!-- 站点 favicon 占位：石墨方块 + 首字符，黑白灰 -->
+        <TextView
+            android:id="@+id/windowFavicon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="7dp"
+            android:background="@drawable/bg_favicon"
+            android:gravity="center"
+            android:text="首"
+            android:textColor="@color/bkc_surface"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
         <TextView
             android:id="@+id/windowTitle"
             android:layout_width="0dp"

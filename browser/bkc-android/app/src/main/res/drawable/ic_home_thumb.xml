@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页缩略插画：矢量自绘的迷你首页，稳定替代运行时抓图（黑白灰，无 emoji）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- 画布 -->
+    <path android:pathData="M0,0h320v180h-320z" android:fillColor="#F5F5F7" />
+
+    <!-- 顶部模式胶囊：全网搜 / AI搜索 -->
+    <path android:pathData="M20,16h46a12,12 0 0 1 12,12v10a12,12 0 0 1 -12,12h-46a12,12 0 0 1 -12,-12v-10a12,12 0 0 1 12,-12z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M30,31h26" android:strokeColor="#C8C8CC" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M78,16h46a12,12 0 0 1 12,12v10a12,12 0 0 1 -12,12h-46a12,12 0 0 1 -12,-12v-10a12,12 0 0 1 12,-12z" android:fillColor="#1C1C1E" />
+    <path android:pathData="M88,31h26" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" />
+
+    <!-- 搜索框 -->
+    <path android:pathData="M16,54h288a18,18 0 0 1 18,18v12a18,18 0 0 1 -18,18h-288a18,18 0 0 1 -18,-18v-12a18,18 0 0 1 18,-18z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M16,54h288a18,18 0 0 1 18,18v12a18,18 0 0 1 -18,18h-288a18,18 0 0 1 -18,-18v-12a18,18 0 0 1 18,-18z" android:strokeColor="#E5E5EA" android:strokeWidth="1.5" android:fillColor="@android:color/transparent" />
+    <path android:pathData="M30,78h150" android:strokeColor="#D0D0D4" android:strokeWidth="4" android:strokeLineCap="round" />
+
+    <!-- 装饰光晕 -->
+    <path android:pathData="M250,124 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" android:fillColor="#EDEDF0" />
+
+    <!-- 底部快捷入口：两排圆点 -->
+    <path android:pathData="M34,124 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+    <path android:pathData="M92,124 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+    <path android:pathData="M150,124 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+    <path android:pathData="M208,124 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#1C1C1E" />
+    <path android:pathData="M34,158 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+    <path android:pathData="M92,158 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+    <path android:pathData="M150,158 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+    <path android:pathData="M208,158 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" android:fillColor="#E2E2E6" />
+</vector>

@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 无痕模式：描边风格（与清空/新建/返回统一），黑白灰。
+     布局 tint=bkc_ink 会把白色像素统一染成墨色：
+     轮廓为描边（内部镂空），双眼为实心点，正好形成对比。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M12,3c-4.5,0 -7.5,3.3 -7.5,7.8V20l3,-2.2 3,2.2 1.5,-1.4 1.5,1.4 3,-2.2 3,2.2V10.8C19.5,6.3 16.5,3 12,3z" android:fillColor="#FFFFFF" />
-    <path android:pathData="M8.4,11.2a1.15,1.15 0 1,1 2.3,0a1.15,1.15 0 1,1 -2.3,0z" android:fillColor="#1C1C1E" />
-    <path android:pathData="M13.3,11.2a1.15,1.15 0 1,1 2.3,0a1.15,1.15 0 1,1 -2.3,0z" android:fillColor="#1C1C1E" />
+    <path
+        android:pathData="M12,3.2c-4.3,0 -7.2,3.1 -7.2,7.4V20l2.9,-2.1 2.9,2.1 1.4,-1.3 1.4,1.3 2.9,-2.1 2.9,2.1V10.6C19.2,6.3 16.3,3.2 12,3.2z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M8.6,11.1a1.05,1.05 0 1,1 2.1,0a1.05,1.05 0 1,1 -2.1,0zM13.3,11.1a1.05,1.05 0 1,1 2.1,0a1.05,1.05 0 1,1 -2.1,0z"
+        android:fillColor="#FFFFFF" />
 </vector>

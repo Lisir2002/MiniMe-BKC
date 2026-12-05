@@ -78,10 +78,10 @@ class MainActivity : AppCompatActivity() {
         // 切走当前标签前抓取真实缩略图；关闭标签时清理缓存。
         sessions.addBeforeSwitchHook { leaving ->
             if (leaving.id in homeTabs || leaving.uri == BrowserEngine.HOME_URI) {
-                // 首页是原生 homeLayer（GeckoView 被盖住），用 View.draw 抓首页本身。
-                TabThumbnailCache.put(leaving.id, TabThumbnailCache.fromView(binding.homeLayer))
+                // 首页是原生层，运行时抓图不可靠；用稳定的自绘缩略插画。
+                TabThumbnailCache.putArtwork(leaving.id, TabThumbnailCache.homeArtwork(this))
             } else {
-                // 普通网页：内核 capturePixels 抓 GeckoView 真实画面。
+                // 普通网页：内核 capturePixels 抓 GeckoView 真实画面（put 内置空白检测）。
                 engine.captureThumbnail { bitmap -> TabThumbnailCache.put(leaving.id, bitmap) }
             }
         }
@@ -172,8 +172,9 @@ class MainActivity : AppCompatActivity() {
         binding.homeTabCount.text = tabCount.toString()
         binding.navAddress.text = active?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
         if (binding.windowManager.visibility == View.VISIBLE) {
-            windowAdapter.submit(sessions.allTabs, active?.id ?: -1)
+            windowAdapter.submit(sessions.allTabs, active?.id ?: -1, homeTabs)
             binding.windowCount.text = getString(R.string.win_tab_count, sessions.allTabs.size)
+            refreshWindowChrome()
         }
         syncLayer()
     }
@@ -472,9 +473,14 @@ class MainActivity : AppCompatActivity() {
                 val idx = sessions.allTabs.indexOfFirst { it.id == id }
                 if (idx >= 0) sessions.closeTab(idx)
             },
-        )
+            onLongAction = { id -> showTabActions(id) },
+        ).also { adapter ->
+            adapter.onEmptyChanged = { empty ->
+                binding.windowEmpty.visibility = if (empty) View.VISIBLE else View.GONE
+            }
+        }
         binding.windowRecycler.layoutManager =
-            androidx.recyclerview.widget.GridLayoutManager(this, 2)
+            androidx.recyclerview.widget.GridLayoutManager(this, 1)
         binding.windowRecycler.adapter = windowAdapter
 
         // 标签页搜索：按标题/网址过滤卡片。
@@ -497,6 +503,44 @@ class MainActivity : AppCompatActivity() {
             sessions.activeTab?.session?.loadHome(UrlUtils.homeHtml())
             sessions.activeTab?.let { markHome(it.id) }
             Toast.makeText(this, R.string.msg_win_cleared, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** 长按标签卡片的批量操作：关闭其他 / 关闭全部（保留一个）。 */
+    private fun showTabActions(id: Long) {
+        val labels = arrayOf(
+            getString(R.string.win_close_others),
+            getString(R.string.win_close_all),
+        )
+        AlertDialog.Builder(this)
+            .setTitle(displayTabTitle(id))
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> {
+                        // 关闭除长按目标以外的所有标签：每轮实时找索引，避免快照失效。
+                        while (true) {
+                            val idx = sessions.allTabs.indexOfFirst { it.id != id }
+                            if (idx < 0 || sessions.allTabs.size <= 1) break
+                            sessions.closeTab(idx)
+                        }
+                    }
+                    1 -> {
+                        while (sessions.allTabs.size > 1) {
+                            sessions.closeTab(sessions.allTabs.lastIndex)
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun displayTabTitle(id: Long): String {
+        val tab = sessions.allTabs.firstOrNull { it.id == id } ?: return getString(R.string.app_name)
+        return if (id in homeTabs || tab.uri == BrowserEngine.HOME_URI || tab.uri.startsWith("data:")) {
+            "首页"
+        } else {
+            tab.title.ifBlank { "新标签" }
         }
     }
 
@@ -534,11 +578,8 @@ class MainActivity : AppCompatActivity() {
         // 当前标签一直显示着、还没被"切走"，进多窗口页时补抓一张真实缩略图。
         sessions.activeTab?.let { cur ->
             if (cur.id in homeTabs || cur.uri == BrowserEngine.HOME_URI) {
-                val bmp = TabThumbnailCache.fromView(binding.homeLayer)
-                if (bmp != null) {
-                    TabThumbnailCache.put(cur.id, bmp)
-                    windowAdapter.notifyDataSetChanged()
-                }
+                TabThumbnailCache.putArtwork(cur.id, TabThumbnailCache.homeArtwork(this))
+                windowAdapter.notifyDataSetChanged()
             } else {
                 engine.captureThumbnail { bitmap ->
                     if (bitmap != null) {
@@ -548,9 +589,18 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        windowAdapter.submit(sessions.allTabs, sessions.activeTab?.id ?: -1)
+        windowAdapter.submit(sessions.allTabs, sessions.activeTab?.id ?: -1, homeTabs)
         binding.windowCount.text = getString(R.string.win_tab_count, sessions.allTabs.size)
         binding.windowManager.visibility = View.VISIBLE
+        refreshWindowChrome()
+    }
+
+    /** 多窗口页的响应式外壳：搜索框/空态/网格列数随标签数变化。 */
+    private fun refreshWindowChrome() {
+        val count = sessions.allTabs.size
+        binding.windowRecycler.layoutManager =
+            androidx.recyclerview.widget.GridLayoutManager(this, if (count <= 1) 1 else 2)
+        binding.windowSearch.visibility = if (count >= 3) View.VISIBLE else View.GONE
     }
 
     private fun closeWindows() {

@@ -98,12 +98,12 @@
     <string name="msg_engine_set">已设为默认：%1$s</string>
     <string name="windows_title">本机标签页</string>
     <string name="windows_other">其他</string>
-    <string name="win_clear">清空窗口</string>
-    <string name="win_incognito">无痕浏览</string>
-    <string name="win_new">新建窗口</string>
+    <string name="win_clear">清空标签</string>
+    <string name="win_incognito">无痕模式</string>
+    <string name="win_new">新建标签</string>
     <string name="win_back">返回</string>
     <string name="win_sort">排序</string>
-    <string name="msg_win_cleared">已清空窗口</string>
+    <string name="msg_win_cleared">已清空标签</string>
 
     <!-- 标签页按钮长按快捷菜单 -->
     <string name="tab_quick_new">新建标签页</string>
@@ -117,4 +117,8 @@
     <string name="win_current">当前</string>
     <string name="win_tab_count">%1$d 个标签页</string>
     <string name="win_no_match">没有匹配的标签页</string>
+    <string name="win_close_others">关闭其他标签页</string>
+    <string name="win_close_all">关闭全部标签页</string>
+    <string name="win_subtitle_home">本地起始页</string>
+    <string name="win_subtitle_internal">浏览器内部页</string>
 </resources>
