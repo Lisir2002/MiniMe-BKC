@@ -9,6 +9,7 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.MediaSession
 
@@ -39,7 +40,8 @@ class GeckoEngine private constructor(
     /** 进程级跟踪所有会话，便于进入后台时统一暂停媒体/失活，根除孤儿音频。 */
     private val allSessions = mutableListOf<GeckoSessionImpl>()
 
-    override fun createSession(): EngineSession = GeckoSessionImpl(runtime).also { allSessions += it }
+    override fun createSession(privateMode: Boolean): EngineSession =
+        GeckoSessionImpl(runtime, privateMode).also { allSessions += it }
 
     /**
      * 抓取当前可见页缩略图（异步；失败回调 null）。
@@ -182,12 +184,21 @@ class GeckoEngine private constructor(
     /** GeckoSession 的封装，实现 EngineSession 契约。 */
     private class GeckoSessionImpl(
         private val runtime: GeckoRuntime,
+        private val privateMode: Boolean = false,
     ) : EngineSession {
 
-        internal val session = GeckoSession().apply {
+        // 无痕模式必须在 session 构造时通过 GeckoSessionSettings 设定，open() 后不可改。
+        // 内核已验证：GeckoSession(GeckoSessionSettings) 与 Builder.usePrivateMode 均为 public。
+        internal val session = GeckoSession(
+            GeckoSessionSettings.Builder()
+                .usePrivateMode(privateMode)
+                .build(),
+        ).apply {
             // 默认使用 GeckoView 的移动端 UA，让六大引擎返回移动版页面。
             // 移动端强跳“下载 App”的组件由 bkc_clean 扩展按引擎注入 CSS/JS 隐藏。
         }
+
+        override val isPrivate: Boolean get() = privateMode
         private val listeners = mutableListOf<SessionListener>()
         private var currentUri: String = BrowserEngine.HOME_URI
         private var currentTitle: String = ""

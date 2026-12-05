@@ -41,6 +41,8 @@ class BrowserData(context: Context) {
         save("bookmarks", bookmarks.filterNot { it.url == url })
     }
 
+    fun clearBookmarks() = save("bookmarks", emptyList())
+
     fun isBookmarked(url: String): Boolean = bookmarks.any { it.url == url }
 
     // ---- 历史 ----
@@ -53,6 +55,10 @@ class BrowserData(context: Context) {
         if (urlLower.startsWith("data:") || urlLower.startsWith("about:")) return
         val filtered = history.filterNot { it.url == url }
         save("history", (listOf(HistoryEntry(title, url)) + filtered).take(MAX_HISTORY))
+    }
+
+    fun removeHistory(url: String) {
+        save("history", history.filterNot { it.url == url })
     }
 
     fun clearHistory() = save("history", emptyList())

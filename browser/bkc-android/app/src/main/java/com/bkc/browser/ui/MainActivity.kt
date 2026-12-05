@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -137,6 +138,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * 切换全局无痕模式。内核 private mode 只能在建 session 时设定，
+     * 因此由 SessionManager 切"双栈"实现，无需重建当前页面即可全局联动。
+     */
+    private fun toggleIncognito() {
+        val turningOn = !sessions.isIncognito
+        sessions.setIncognito(turningOn)
+        refreshIncognitoUi()
+        Toast.makeText(
+            this,
+            if (turningOn) R.string.msg_incognito_on else R.string.msg_incognito_off,
+            Toast.LENGTH_SHORT,
+        ).show()
+        // 切换栈后活动标签已变化，强制刷新图层/地址栏/标签列表。
+        refreshTabs()
+    }
+
+    /** 无痕态视觉联动：窗口标题、无痕入口文字、菜单项文字随模式变化。 */
+    private fun refreshIncognitoUi() {
+        val inc = sessions.isIncognito
+        binding.windowTitleLabel.setText(
+            if (inc) R.string.win_incognito_title else R.string.windows_title,
+        )
+        val incLabel = getString(if (inc) R.string.win_incognito_exit else R.string.win_incognito)
+        // btnWinIncognito 的文字是其 LinearLayout 内第二个子 View（TextView）。
+        (binding.btnWinIncognito.getChildAt(1) as? android.widget.TextView)?.text = incLabel
+        val menuLabel = getString(
+            if (inc) R.string.win_incognito_exit else R.string.home_item_incognito,
+        )
+        (binding.itemIncognito.getChildAt(1) as? android.widget.TextView)?.text = menuLabel
+    }
+
+    /**
      * 网页加载完成后，为当前活动标签抓一张小缩略图。
      * 不再只在"切走时"抓——否则标签一直不切走就永远没有缩略图。
      * 异步回调校验 id：若期间已切到别的标签则丢弃，避免张冠李戴。
@@ -221,7 +254,9 @@ class MainActivity : AppCompatActivity() {
         binding.navTabCount.text = tabCount.toString()
         binding.navTabCount.visibility = if (tabCount > 1) View.VISIBLE else View.GONE
         binding.homeTabCount.text = tabCount.toString()
-        binding.navAddress.text = active?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+        val baseTitle = active?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+        // 无痕态全局标识：主界面地址栏标题带"无痕"前缀，一眼可辨当前模式。
+        binding.navAddress.text = if (sessions.isIncognito) "无痕 · $baseTitle" else baseTitle
         if (binding.windowManager.visibility == View.VISIBLE) {
             windowAdapter.submit(sessions.allTabs, active?.id ?: -1, homeTabs)
             binding.windowCount.text = getString(R.string.win_tab_count, sessions.allTabs.size)
@@ -453,7 +488,8 @@ class MainActivity : AppCompatActivity() {
                 BkcLogger.w(TAG, "page load stopped unsuccessfully: ${sessions.activeTab?.uri}")
             }
             val tab = sessions.activeTab ?: return
-            data.addHistory(tab.title, tab.uri)
+            // 无痕会话不写入历史（内核不落库，全靠壳层控制）。
+            if (!tab.isPrivate) data.addHistory(tab.title, tab.uri)
             // 加载完成后为当前标签抓一张小缩略图。仅在成功时抓，且 captureActiveThumb
             // 内部再次校验活动标签 id，避免后台标签的回调污染当前缩略图。
             if (success) captureActiveThumb(tab.id)
@@ -561,7 +597,7 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
         binding.btnWinNew.setOnClickListener { newHomeTab() }
-        binding.btnWinIncognito.setOnClickListener { placeholder() }
+        binding.btnWinIncognito.setOnClickListener { toggleIncognito() }
         binding.btnWinBack.setOnClickListener { closeWindows() }
         binding.btnWinClear.setOnClickListener {
             while (sessions.allTabs.size > 1) {
@@ -690,7 +726,7 @@ class MainActivity : AppCompatActivity() {
         binding.itemVideo.setOnClickListener { closeMenu(); placeholder() }
         binding.itemNovel.setOnClickListener { closeMenu(); placeholder() }
         binding.itemTools.setOnClickListener { closeMenu(); placeholder() }
-        binding.itemIncognito.setOnClickListener { closeMenu(); placeholder() }
+        binding.itemIncognito.setOnClickListener { closeMenu(); toggleIncognito() }
         binding.itemSaved.setOnClickListener { closeMenu(); showBookmarks() }
         binding.itemWindows.setOnClickListener { closeMenu(); openWindows() }
         binding.itemNight.setOnClickListener { closeMenu(); placeholder() }
@@ -743,22 +779,97 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showBookmarks() {
-        val entries = data.bookmarks.map { it.title to it.url }
-        showListDialog(getString(R.string.action_bookmarks), entries, getString(R.string.empty_bookmarks)) { url ->
-            sessions.activeTab?.let { markWeb(it.id) }
-            sessions.activeTab?.session?.loadUri(url)
-            showBrowse()
+    /**
+     * 可管理的收藏/历史对话框：单击打开、长按删除单条、中性按钮清空全部。
+     * 补齐了原来"只能看和跳转、无法删除/清空"的功能空白。
+     */
+    private fun showManagedList(
+        titleRes: Int,
+        items: List<Pair<String, String>>,
+        emptyMsg: Int,
+        confirmClear: Int,
+        deletedMsg: Int,
+        onDelete: (String) -> Unit,
+        onClear: () -> Unit,
+    ) {
+        if (items.isEmpty()) {
+            Toast.makeText(this, emptyMsg, Toast.LENGTH_SHORT).show()
+            return
         }
+        val labels = items.map { "${it.first}\n${it.second}" }.toTypedArray()
+        val adapter = object : android.widget.ArrayAdapter<String>(
+            this, android.R.layout.simple_list_item_2, android.R.id.text1, labels,
+        ) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = super.getView(position, convertView, parent)
+                val t1 = view.findViewById<android.widget.TextView>(android.R.id.text1)
+                val t2 = view.findViewById<android.widget.TextView>(android.R.id.text2)
+                t1.text = items[position].first.ifBlank { items[position].second }
+                t2.text = items[position].second
+                t1.textSize = 14f
+                t2.textSize = 11f
+                t2.setTextColor(ContextCompat.getColor(this@MainActivity, R.color.bkc_gray))
+                return view
+            }
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setAdapter(adapter) { _, which ->
+                val url = items[which].second
+                sessions.activeTab?.let { markWeb(it.id) }
+                sessions.activeTab?.session?.loadUri(url)
+                showBrowse()
+            }
+            .setNeutralButton(R.string.action_clear_all, null)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.listView.setOnItemLongClickListener { _, _, position, _ ->
+                onDelete(items[position].second)
+                Toast.makeText(this, deletedMsg, Toast.LENGTH_SHORT).show()
+                // 刷新列表：重建对话框内容，简单可靠。
+                dialog.dismiss()
+                if (titleRes == R.string.action_bookmarks) showBookmarks() else showHistory()
+                true
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                AlertDialog.Builder(this)
+                    .setTitle(titleRes)
+                    .setMessage(confirmClear)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        onClear()
+                        dialog.dismiss()
+                        Toast.makeText(this, R.string.msg_win_cleared, Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showBookmarks() {
+        showManagedList(
+            R.string.action_bookmarks,
+            data.bookmarks.map { it.title to it.url },
+            R.string.empty_bookmarks,
+            R.string.confirm_clear_bookmarks,
+            R.string.msg_bookmark_deleted,
+            onDelete = { data.removeBookmark(it) },
+            onClear = { data.clearBookmarks() },
+        )
     }
 
     private fun showHistory() {
-        val entries = data.history.map { it.title to it.url }
-        showListDialog(getString(R.string.action_history), entries, getString(R.string.empty_history)) { url ->
-            sessions.activeTab?.let { markWeb(it.id) }
-            sessions.activeTab?.session?.loadUri(url)
-            showBrowse()
-        }
+        showManagedList(
+            R.string.action_history,
+            data.history.map { it.title to it.url },
+            R.string.empty_history,
+            R.string.confirm_clear_history,
+            R.string.msg_history_deleted,
+            onDelete = { data.removeHistory(it) },
+            onClear = { data.clearHistory() },
+        )
     }
 
     private fun showDownloads() {

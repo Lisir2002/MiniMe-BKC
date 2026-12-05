@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- 大 X 关闭图标：粗描边、圆头端点，黑白灰主题，用于多窗口页"返回/关闭"。 -->
+    <path
+        android:pathData="M5.5,5.5 L18.5,18.5 M18.5,5.5 L5.5,18.5"
+        android:strokeColor="@color/bkc_ink"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+</vector>

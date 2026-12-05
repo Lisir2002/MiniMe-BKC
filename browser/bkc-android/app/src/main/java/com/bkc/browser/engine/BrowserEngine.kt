@@ -15,8 +15,12 @@ interface BrowserEngine {
     /** 引擎提供的原生视图（加载到 Activity 的内容容器）。 */
     val view: View
 
-    /** 创建一个可独立加载页面的会话（对应一个标签）。 */
-    fun createSession(): EngineSession
+    /**
+     * 创建一个可独立加载页面的会话（对应一个标签）。
+     * @param privateMode 是否隐私会话。内核（GeckoView）的 private mode 只能在
+     *   创建 session 时通过 GeckoSessionSettings 设定，open() 后不可切换。
+     */
+    fun createSession(privateMode: Boolean = false): EngineSession
 
     /** 把某个会话挂到可见视图上（标签切换时调用）。 */
     fun attach(session: EngineSession)
@@ -78,6 +82,9 @@ interface EngineSession {
 
     /** 当前地址（由导航委托更新）。 */
     val uri: String
+
+    /** 是否为隐私（无痕）会话。 */
+    val isPrivate: Boolean get() = false
 
     /** 页面标题（由内容委托更新）。 */
     val title: String
