@@ -36,8 +36,8 @@ android {
         applicationId "com.bkc.browser"
         minSdk 26
         targetSdk 35
-        versionCode 31
-        versionName "0.0.1-rc31"
+        versionCode 32
+        versionName "0.0.1-rc32"
     }
 
     signingConfigs {
@@ -104,4 +104,7 @@ dependencies {
     implementation libs.androidx.recyclerview
     implementation libs.androidx.lifecycle.runtime.ktx
     implementation libs.gson
+
+    // JVM 单元测试：SearchEngines 的 URL 判定只依赖 JDK，可在本地直接跑。
+    testImplementation "junit:junit:4.13.2"
 }

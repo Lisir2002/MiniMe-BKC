@@ -46,14 +46,37 @@ object SearchEngines {
      * 用于决定是否显示底部引擎快捷栏：结果页显示，进入具体网页后隐藏。
      *
      * 判定基于 host + path 前缀，避免外链 URL 里恰好带搜索参数时误判。
+     *
+     * 百度专项修复：不能用 java.net.URI 严格解析。百度在结果页内“换搜索词”后，
+     * 生成的跳转 URL 的 query 常含未编码的空格、|、{}、^、反斜杠等字符，
+     * URI 构造器会抛 URISyntaxException，旧代码 catch 后直接 return false，
+     * 引擎行因此 100% 丢失（其余引擎的 query 都做了 percent-encoding，不复现）。
+     * 结果页判定只需要 scheme/host/path 三段，它们全部位于 '?'/'#' 之前，
+     * 与 query 内容无关。这里改为纯字符串切分，彻底不解析、不校验 query，
+     * 任何脏字符都不会再让引擎行误隐藏。
      */
     fun isSearchResultsPage(uri: String?): Boolean {
         if (uri.isNullOrBlank()) return false
-        val parsed = runCatching { java.net.URI(uri) }.getOrNull() ?: return false
-        val scheme = parsed.scheme?.lowercase() ?: return false
+        val s = uri.trim()
+        val sep = s.indexOf("://")
+        if (sep <= 0) return false
+        val scheme = s.substring(0, sep).lowercase()
         if (scheme != "http" && scheme != "https") return false
-        val host = parsed.host?.lowercase() ?: return false
-        val path = (parsed.path ?: "").lowercase()
+
+        // 只截取 '?'/'#' 之前的 scheme://authority/path，query/fragment 完全不参与判定。
+        val rest = s.substring(sep + 3)
+        var cut = rest.length
+        for (i in rest.indices) {
+            val c = rest[i]
+            if (c == '?' || c == '#') { cut = i; break }
+        }
+        val authorityAndPath = rest.substring(0, cut)
+        val slash = authorityAndPath.indexOf('/')
+        var host = (if (slash >= 0) authorityAndPath.substring(0, slash) else authorityAndPath).lowercase()
+        val colon = host.indexOf(':')
+        if (colon >= 0) host = host.substring(0, colon) // 去端口
+        val path = if (slash >= 0) authorityAndPath.substring(slash).lowercase() else ""
+        if (host.isEmpty()) return false
 
         return when {
             host == "so.com" || host.endsWith(".so.com") ||

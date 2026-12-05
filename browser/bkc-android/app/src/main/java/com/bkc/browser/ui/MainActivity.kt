@@ -45,6 +45,15 @@ class MainActivity : AppCompatActivity() {
     /** 最近一次用户输入的搜索词，切换引擎时复用，避免把上一引擎的 URL 当成关键词。 */
     private var currentQuery: String = ""
 
+    /**
+     * 切换引擎发起搜索时的目标结果页 URL（确定是搜索页）。
+     * 抖音是 SPA + 风控站点，加载完成后常发生客户端路由/window.open 跳转，
+     * 使 tab.uri 偏离 /search，onPageStop 若直接按它判定会误隐藏引擎行。
+     * 记住目标 URL，仅用于本次搜索的首次 onPageStop 校正，用完即清，
+     * 不影响后续点进结果网页时按真实 URL 隐藏引擎行。
+     */
+    private var pendingEngineSearchUri: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // targetSdk 35 默认 edge-to-edge，内容会绘制到状态栏后面导致顶栏与状态栏重叠。
@@ -414,6 +423,9 @@ class MainActivity : AppCompatActivity() {
         currentQuery = word
         BkcLogger.breadcrumb("UI: engine ${engine.key} search ${word.take(40)}")
         val uri = engine.buildQuery(word)
+        // 记录目标结果页 URL：抖音等 SPA/风控站点加载后 URL 会偏离 /search，
+        // onPageStop 首次校正据此判定，避免切换引擎时引擎行被误隐藏。
+        pendingEngineSearchUri = uri
         val tab = sessions.activeTab
         if (tab != null) markWeb(tab.id)
         tab?.session?.loadUri(uri)
@@ -536,7 +548,13 @@ class MainActivity : AppCompatActivity() {
             // 加载完成后一次性校正引擎栏：以当前标签真实 uri 为准，
             // 修复“搜索结果页因中间态 url 误判导致引擎行消失且不恢复”的问题。
             // 放在加载完成而非导航中间态，避免 GeckoView 视口反复 resize。
-            updateEngineBar(tab.uri)
+            //
+            // 切换引擎搜索时，优先用发起搜索的目标 URL 判定：抖音等 SPA 加载完成后
+            // URL 会跳离 /search，按 tab.uri 判定会把引擎行误隐藏。用完即清，
+            // 之后点进具体结果网页仍按真实 uri 隐藏引擎行。
+            val target = pendingEngineSearchUri
+            pendingEngineSearchUri = null
+            updateEngineBar(target ?: tab.uri)
             // 加载完成后为当前标签抓一张小缩略图。仅在成功时抓，且 captureActiveThumb
             // 内部再次校验活动标签 id，避免后台标签的回调污染当前缩略图。
             if (success) captureActiveThumb(tab.id)
