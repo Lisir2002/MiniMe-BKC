@@ -136,13 +136,19 @@ class GeckoEngine private constructor(
                     .accept(
                         { ext ->
                             BkcLogger.i(TAG, "clean extension installed")
+                            BkcEvidence.record("EXT_INSTALL", "success id=${ext?.id ?: "null"}")
                             // rc19：资源统计改走扩展通道（内核 JSWindowActor 通道
                             // 在真机失效），bridge 接收 probe.js 的 native message。
                             if (ext != null) {
                                 BkcExtensionBridge.attach(runtime, ext)
+                            } else {
+                                BkcEvidence.record("EXT_INSTALL_ERR", "extension is null")
                             }
                         },
-                        { e -> BkcLogger.w(TAG, "clean extension install failed: ${e?.message}") },
+                        { e ->
+                            BkcLogger.w(TAG, "clean extension install failed: ${e?.message}")
+                            BkcEvidence.record("EXT_INSTALL_ERR", e?.message ?: "unknown")
+                        },
                     )
                 BkcLogger.i(TAG, "clean extension install requested")
             } catch (t: Throwable) {
@@ -237,6 +243,8 @@ class GeckoEngine private constructor(
             session.setContentDelegate(object : GeckoSession.ContentDelegate {
                 override fun onTitleChange(session: GeckoSession, title: String?) {
                     currentTitle = title ?: ""
+                    val n = BkcEvidence.bumpNav()
+                    BkcEvidence.record("NAV", "#$n ${currentTitle.take(60)}")
                     BkcLogger.d(TAG, "onTitleChange: $currentTitle")
                     listeners.forEach { it.onTitleChange(currentTitle) }
                 }

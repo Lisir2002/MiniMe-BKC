@@ -506,7 +506,22 @@ export function selfCheck() {
     enabled: Services.prefs.getBoolPref(`${SANDBOX_PREF_PREFIX}enabled`, false),
     jspi: typeof WebAssembly.Suspending === "function"
       && typeof WebAssembly.promising === "function",
-    shimLoaded: typeof globalThis.performance?.now === "function",
+    // rc20 修正：旧探针用 globalThis.performance?.now 判断 shim 是否加载，
+    // 但那只是父进程 chrome 全局里有没有 performance API，与 BKC shim 无关，
+    // 真机上恒为 false 造成「沙箱 shim 未启用」的假象。改为真实探测：
+    // 实际 import shim 模块并确认其导出可用（失败即如实 false）。
+    shimLoaded: (() => {
+      if (cached.shim) {
+        return true;
+      }
+      try {
+        const shim = ChromeUtils.importESModule(SHIM_URI);
+        cached.shim = true;
+        return !!shim;
+      } catch (e) {
+        return false;
+      }
+    })(),
     sdkLoaded: cached.sdk !== null,
     netAvailable: cached.net !== null,
     defaultMemoryLimitMB: Services.prefs.getIntPref(

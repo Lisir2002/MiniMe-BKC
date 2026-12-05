@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import android.os.Process
+import com.bkc.browser.engine.BkcEvidence
 import com.bkc.browser.engine.BrowserEngine
 import com.bkc.browser.engine.GeckoEngine
 import com.bkc.browser.log.BkcCrashHandler
@@ -42,6 +43,9 @@ class BkcApplication : Application() {
 
         // 日志系统必须最先初始化，后续所有组件（含崩溃捕获）才有可靠落盘点。
         BkcLogger.init(this)
+        // 本地直达证据层：不依赖任何内核/扩展通道，诊断页可直接读。
+        BkcEvidence.init(this)
+        BkcEvidence.record("APP", "main process started")
         BkcCrashHandler.install(this)
         // 在引擎初始化之前读取「上一次崩溃原因」：native 崩溃不经过 Java handler，
         // 只能靠系统 ApplicationExitInfo 在本次启动回溯。放最前确保即使本次再崩，

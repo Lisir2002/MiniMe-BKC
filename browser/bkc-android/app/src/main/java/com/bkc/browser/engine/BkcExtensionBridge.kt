@@ -67,11 +67,14 @@ object BkcExtensionBridge {
                         sender: WebExtension.MessageSender,
                     ): GeckoResult<Any>? {
                         try {
+                            BkcEvidence.record("EXT_MSG", "nativeApp=$nativeApp type=${message.javaClass.simpleName}")
+                            BkcEvidence.bumpExtMsg()
                             if (nativeApp != NATIVE_APP) return null
                             val json = message as? JSONObject ?: return null
                             if (json.optString("type") != "bkc-stats") return null
                             enqueue(json)
                         } catch (t: Throwable) {
+                            BkcEvidence.record("EXT_MSG_ERR", t.message ?: "unknown")
                             BkcLogger.w(TAG, "onMessage error: ${t.message}")
                         }
                         return null
@@ -79,16 +82,29 @@ object BkcExtensionBridge {
                 },
                 NATIVE_APP,
             )
+            BkcEvidence.record("DELEGATE", "installed: $NATIVE_APP")
             BkcLogger.i(TAG, "message delegate installed for $NATIVE_APP")
             restoreCounters()
         } catch (t: Throwable) {
+            BkcEvidence.record("DELEGATE_ERR", t.message ?: "unknown")
             BkcLogger.w(TAG, "attach failed: ${t.message}")
         }
     }
 
     /** 壳层首屏证据：Java ContentDelegate.onFirstContentfulPaint 每次调用 +1。 */
     fun noteJavaFcp() {
-        bump("java.fcp", 1)
+        val n = BkcEvidence.bumpFcp()
+        BkcEvidence.record("JAVA_FCP", "#$n")
+        // rc19 bug 修复：此前只加内存计数，从未写入 pref，诊断页必然显示 —。
+        try {
+            GeckoPreferenceController.setGeckoPref(
+                PREFIX + "java.fcp",
+                n.toString(),
+                GeckoPreferenceController.PREF_BRANCH_USER,
+            )
+        } catch (t: Throwable) {
+            BkcEvidence.record("JAVA_FCP_WRITE_ERR", t.message ?: "unknown")
+        }
     }
 
     // ---- 内部实现 ----

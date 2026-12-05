@@ -151,6 +151,9 @@ object BkcDiagnostics {
                 { prefs: List<GeckoPreferenceController.GeckoPreference<*>>? ->
                     val byName = (prefs ?: emptyList()).associateBy { it.pref }
                     val sb = StringBuilder()
+                    // 本地直达证据：完全不经过内核通道，放在最前面先给结论。
+                    sb.append("【本地直达证据 · 不经过内核通道】\n")
+                    sb.append(BkcEvidence.snapshot()).append("\n\n")
                     appendSection(sb, "链路自检", CHAIN_BOOT, byName)
                     appendSection(sb, "门控 / 能力", CAPABILITY, byName)
                     appendSection(sb, "真实生效（内核 pref）", REAL_GATES, byName)
