@@ -7,13 +7,15 @@
     android:orientation="vertical"
     android:background="@drawable/bg_window_card"
     android:layout_margin="6dp"
+    android:clipToOutline="true"
+    android:outlineProvider="background"
     android:padding="1dp">
 
     <!-- 站点预览区：浅灰底 + 首字母大字占位（黑白灰，不依赖缩略图） -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="132dp"
-        android:background="@color/bkc_canvas">
+        android:background="@drawable/bg_card_preview">
 
         <!-- 真实页面缩略图（GeckoView.capturePixels），无缓存时隐藏并回退到首字母 -->
         <ImageView

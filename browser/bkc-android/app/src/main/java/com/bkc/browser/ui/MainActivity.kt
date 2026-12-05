@@ -98,7 +98,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun isHomeTab(): Boolean {
         val tab = sessions.activeTab ?: return false
-        return tab.id in homeTabs || tab.uri == BrowserEngine.HOME_URI
+        val uri = tab.uri
+        // 首页用 Loader.data 加载，uri 会变成 data:text/html…，不能只认 about:home。
+        // 加 data:/about: 兜底，避免 homeTabs 集合被后台标签回调污染后误判为网页 → 白屏。
+        return tab.id in homeTabs || uri == BrowserEngine.HOME_URI ||
+            uri.startsWith("data:") || uri.startsWith("about:home")
     }
 
     private fun markHome(id: Long) { homeTabs.add(id) }
@@ -604,6 +608,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun closeWindows() {
+        closeMenu()
+        // 关键：返回前必须按当前标签重新同步图层。
+        // 在标签页里新建/关闭标签会切换 session，而 Gecko 对已加载 session 不会重发
+        // location 回调，图层可能停留在 browseLayer；不 syncLayer 就会露出被盖住的
+        // 空白 homeHtml（表现为"从标签页返回一片白"）。
+        syncLayer()
         binding.windowManager.visibility = View.GONE
     }
 
