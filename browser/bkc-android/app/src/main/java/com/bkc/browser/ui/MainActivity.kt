@@ -324,6 +324,8 @@ class MainActivity : AppCompatActivity() {
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
             if (isGo) { go(view); true } else false
         }
+        // 首页搜索框点击弹出与网页地址栏一致的动画面板，两处体验统一。
+        binding.homeSearchField.setOnClickListener { showAddressInput() }
     }
 
     private fun navigate(input: String) {
@@ -453,37 +455,68 @@ class MainActivity : AppCompatActivity() {
             text.startsWith("bkc:", true) ||
             (text.contains(".") && !text.contains(" "))
 
-    /** 底部地址栏点击 / 无关键词时弹出输入框，替代已移除的顶部搜索组合。 */
+    /**
+     * 点击搜索框（网页地址栏 / 首页搜索框）弹出的自定义搜索面板。
+     * 相比系统原生 AlertDialog，提供圆角卡片样式与进出场动画（见 styles.xml 的
+     * SearchPanelDialog），两处搜索框共用同一套外观与动画，体验统一。
+     * 搜索行为（URL 直接跳转 / 关键词走当前引擎）完全沿用原逻辑，未做改动。
+     */
     private fun showAddressInput(engine: SearchEngineDef? = null) {
-        val input = android.widget.EditText(this).apply {
-            // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
-            // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入（英文字符本就可用）。
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
-            maxLines = 1
-            if (engine == null) setText(binding.urlBar.text)
-            setSelection(text.length)
+        val view = layoutInflater.inflate(R.layout.dialog_search_panel, null)
+        val input = view.findViewById<android.widget.EditText>(R.id.searchPanelInput)
+        val engineTag = view.findViewById<android.widget.TextView>(R.id.searchPanelEngine)
+
+        // 面板右上角显示当前生效的搜索引擎；若由引擎快捷入口触发则显示该引擎。
+        val activeEngine = engine ?: SearchEngines.find(SearchEngines.keyOf(data.searchEngine))
+        engineTag.text = activeEngine.label
+
+        // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
+        // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入（英文字符本就可用）。
+        input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+            android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+        // 网页地址栏点击时回填当前地址；首页搜索框/引擎快捷入口触发时保持空白。
+        if (engine == null && !isHomeTab()) input.setText(binding.urlBar.text)
+        input.setSelection(input.text.length)
+
+        val dialog = android.app.Dialog(this, R.style.SearchPanelDialog)
+        dialog.setContentView(view)
+        // Dialog 中 XML 的 layout_margin 不一定生效，显式给内容视图设置左右边距与居中。
+        val sideMargin = (20 * resources.displayMetrics.density).toInt()
+        view.layoutParams = android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            setMargins(sideMargin, 0, sideMargin, 0)
+            gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        AlertDialog.Builder(this)
-            .setTitle(
-                engine?.let { getString(R.string.msg_engine_set, it.label) }
-                    ?: getString(R.string.url_hint)
-            )
-            .setView(input)
-            .setPositiveButton(R.string.search_go) { _, _ ->
-                val text = input.text.toString().trim()
-                if (text.isEmpty()) return@setPositiveButton
-                if (engine != null && !looksLikeUrl(text)) {
-                    currentQuery = text
-                    searchWith(engine)
-                } else {
-                    navigate(text)
-                }
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+        dialog.setCanceledOnTouchOutside(true)
+
+        fun commitSearch() {
+            val text = input.text.toString().trim()
+            if (text.isEmpty()) return
+            if (engine != null && !looksLikeUrl(text)) {
+                currentQuery = text
+                searchWith(engine)
+            } else {
+                navigate(text)
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            dialog.dismiss()
+        }
+
+        view.findViewById<View>(R.id.searchPanelGo).setOnClickListener { commitSearch() }
+        view.findViewById<View>(R.id.searchPanelCancel).setOnClickListener { dialog.dismiss() }
+        input.setOnEditorActionListener { _, actionId, event ->
+            val isGo = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isGo) { commitSearch(); true } else false
+        }
         input.post { input.focusAndShowKeyboard() }
+        dialog.show()
     }
 
     private fun android.widget.EditText.focusAndShowKeyboard() {
