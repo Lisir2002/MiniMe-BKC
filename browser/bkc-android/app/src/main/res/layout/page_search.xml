@@ -149,6 +149,89 @@
                 xmlns:app="http://schemas.android.com/apk/res-auto" />
         </LinearLayout>
 
+        <!-- 当前网页卡片（网页点击搜索框、输入框空态时显示）：标题在上，链接在下，带复制/分享便捷操作 -->
+        <LinearLayout
+            android:id="@+id/searchCurrentPageCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_current_page_card"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/search_current_page_label"
+                android:textColor="@color/bkc_gray"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/searchCurrentTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/bkc_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/searchCurrentUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="middle"
+                android:maxLines="2"
+                android:textColor="@color/bkc_blue"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/searchCopyLink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_history_chip"
+                    android:drawableStart="@drawable/ic_copy"
+                    android:drawablePadding="6dp"
+                    android:drawableTint="@color/bkc_graphite"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/action_copy_link"
+                    android:textColor="@color/bkc_graphite"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/searchShareLink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_history_chip"
+                    android:drawableStart="@drawable/ic_h_share"
+                    android:drawablePadding="6dp"
+                    android:drawableTint="@color/bkc_graphite"
+                    android:gravity="center_vertical"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/action_share"
+                    android:textColor="@color/bkc_graphite"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
         <!-- 本地历史匹配列表（输入时显示） -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/searchSuggestList"

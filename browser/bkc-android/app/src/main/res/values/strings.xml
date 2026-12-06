@@ -100,6 +100,10 @@
     <string name="action_delete">删除</string>
     <string name="search_history_title">搜索历史</string>
     <string name="empty_search_history">暂无搜索历史</string>
+    <!-- 网页点击搜索框时，输入框留空、下方展示当前网页卡片（标题在上链接在下 + 复制/分享） -->
+    <string name="search_current_page_label">当前网页</string>
+    <string name="action_copy_link">复制链接</string>
+    <string name="msg_link_copied">链接已复制</string>
     <string name="windows_title">本机标签页</string>
     <string name="windows_other">其他</string>
     <string name="win_clear">清空标签</string>

@@ -475,27 +475,53 @@ class MainActivity : AppCompatActivity() {
      */
     private var searchPageEngine: SearchEngineDef? = null
 
+    /**
+     * 搜索页动画令牌。
+     * 根因修复（首页点击搜索框无响应）：旧实现用 ViewPropertyAnimator.withEndAction 在退场动画结束时置 GONE，
+     * 若在退场动画未结束时再次点击搜索框（重新 show），旧的 endAction 仍会在新动画结束后把搜索页置 GONE——
+     * 表现为"点了没反应"；更严重时第二次 withEndAction 会抛
+     * IllegalStateException("Previously set end action is not yet run") 直接打断点击。
+     * 改为：令牌递增使上一次关闭的延迟回调失效；且不使用 withEndAction，避免异常。
+     */
+    private var searchPageAnimToken = 0
+    private var searchPageOpen = false
+    /** 网页入口（无引擎快捷）打开搜索页时：输入框留空待填写，下方展示"当前网页"卡片。 */
+    private var searchPageShowCard = false
+
     private fun showAddressInput(engine: SearchEngineDef? = null) {
         searchPageEngine = engine
+        // 令牌 +1 让上一次关闭的延迟 GONE 失效，保证"再次点击一定能打开"。
+        searchPageAnimToken++
+        searchPageOpen = true
+        // 网页地址栏触发：输入框保持空白，下方展示当前网页卡片；首页/引擎入口展示历史。
+        val fromWeb = engine == null && !isHomeTab()
+        searchPageShowCard = fromWeb
+        if (fromWeb) {
+            val tab = sessions.activeTab
+            val title = tab?.title?.takeIf { it.isNotBlank() && it != "新标签" }
+                ?: getString(R.string.app_name)
+            val url = tab?.uri?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+                ?: "—"
+            searchPageBinding.searchCurrentTitle.text = title
+            searchPageBinding.searchCurrentUrl.text = url
+        }
+
         val input = searchPageBinding.searchInput
         // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
         // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入。
         input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
             android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
-        // 网页地址栏点击时回填当前地址；首页搜索框/引擎快捷入口触发时保持空白。
-        if (engine == null && !isHomeTab()) {
-            input.setText(binding.urlBar.text)
-        } else {
-            input.setText("")
-        }
-        input.setSelection(input.text.length)
+        // 无论首页还是网页，打开搜索页时输入框都留空待填写。
+        input.setText("")
+        input.setSelection(0)
         refreshSearchPanelState()
 
-        searchPageBinding.root.visibility = View.VISIBLE
-        // 进场动画：淡入 + 轻微上移
-        searchPageBinding.root.alpha = 0f
-        searchPageBinding.root.translationY = 24f
-        searchPageBinding.root.animate()
+        val root = searchPageBinding.root
+        root.visibility = View.VISIBLE
+        // 进场动画：淡入 + 轻微上移。显式重置 alpha/位移，避免上次动画残留导致不可见。
+        root.alpha = 0f
+        root.translationY = 24f
+        root.animate()
             .alpha(1f).translationY(0f).setDuration(220)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         input.post { input.focusAndShowKeyboard() }
@@ -503,14 +529,24 @@ class MainActivity : AppCompatActivity() {
 
     /** 关闭全屏搜索页（带退场动画），并收起输入法。 */
     private fun closeSearchPage() {
-        if (searchPageBinding.root.visibility != View.VISIBLE) return
+        if (!searchPageOpen) return
+        searchPageOpen = false
+        val token = ++searchPageAnimToken
         hideKeyboard()
         searchPageEngine = null
-        searchPageBinding.root.animate()
+        val root = searchPageBinding.root
+        root.animate()
             .alpha(0f).translationY(16f).setDuration(180)
-            .setInterpolator(android.view.animation.AccelerateInterpolator())
-            .withEndAction { searchPageBinding.root.visibility = View.GONE }
-            .start()
+            .setInterpolator(android.view.animation.AccelerateInterpolator()).start()
+        // 用延迟回调替代 withEndAction：令牌校验确保只有"仍为关闭态"才真正置 GONE。
+        // 若期间被重新打开（令牌变化 / searchPageOpen=true），此回调自动失效。
+        root.postDelayed({
+            if (token == searchPageAnimToken && !searchPageOpen) {
+                root.visibility = View.GONE
+                root.alpha = 1f
+                root.translationY = 0f
+            }
+        }, 200)
     }
 
     private fun android.widget.EditText.focusAndShowKeyboard() {
@@ -557,18 +593,49 @@ class MainActivity : AppCompatActivity() {
             refreshHistoryChips()
             refreshSearchPanelState()
         }
+        // 当前网页卡片：复制链接
+        searchPageBinding.searchCopyLink.setOnClickListener {
+            val url = searchPageBinding.searchCurrentUrl.text?.toString().orEmpty()
+            if (url.isBlank() || url == "—") return@setOnClickListener
+            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("url", url))
+            Toast.makeText(this, R.string.msg_link_copied, Toast.LENGTH_SHORT).show()
+        }
+        // 当前网页卡片：分享链接
+        searchPageBinding.searchShareLink.setOnClickListener {
+            val url = searchPageBinding.searchCurrentUrl.text?.toString().orEmpty()
+            if (url.isBlank() || url == "—") return@setOnClickListener
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, url)
+            }
+            startActivity(Intent.createChooser(intent, getString(R.string.action_share)))
+        }
     }
 
-    /** 根据输入内容切换：空→历史胶囊；非空→本地历史匹配列表。 */
+    /**
+     * 根据入口与输入内容切换空态面板：
+     * - 网页入口 + 输入为空 → 当前网页卡片（标题在上、链接在下 + 复制/分享）；
+     * - 首页/引擎入口 + 输入为空 → 历史胶囊；
+     * - 任意入口 + 输入非空 → 本地历史匹配列表。
+     */
     private fun refreshSearchPanelState() {
         val text = searchPageBinding.searchInput.text?.toString()?.trim().orEmpty()
         searchPageBinding.searchClear.visibility =
             if (text.isEmpty()) View.GONE else View.VISIBLE
         if (text.isEmpty()) {
-            searchPageBinding.searchHistoryPanel.visibility = View.VISIBLE
             searchPageBinding.searchSuggestList.visibility = View.GONE
-            refreshHistoryChips()
+            if (searchPageShowCard) {
+                searchPageBinding.searchHistoryPanel.visibility = View.GONE
+                searchPageBinding.searchCurrentPageCard.visibility = View.VISIBLE
+            } else {
+                searchPageBinding.searchCurrentPageCard.visibility = View.GONE
+                searchPageBinding.searchHistoryPanel.visibility = View.VISIBLE
+                refreshHistoryChips()
+            }
         } else {
+            searchPageBinding.searchCurrentPageCard.visibility = View.GONE
             searchPageBinding.searchHistoryPanel.visibility = View.GONE
             searchPageBinding.searchSuggestList.visibility = View.VISIBLE
             refreshSuggestions(text)
@@ -1212,7 +1279,7 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (::searchPageBinding.isInitialized && searchPageBinding.root.visibility == View.VISIBLE) {
+        if (::searchPageBinding.isInitialized && searchPageOpen) {
             closeSearchPage()
             return
         }
