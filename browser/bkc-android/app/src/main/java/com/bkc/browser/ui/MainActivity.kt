@@ -338,6 +338,13 @@ class MainActivity : AppCompatActivity() {
         }
         // 首页搜索框点击弹出与网页地址栏一致的动画面板，两处体验统一。
         binding.homeSearchField.setOnClickListener { showAddressInput() }
+        // 内层 EditText 同样注册监听（根因修复）：
+        // homeSearch 占 homeSearchField 的大部分宽度（layout_weight=1）。rc36 起内层被设为
+        // clickable=false/focusable=false、监听移到外层容器，但 EditText 的 Editor 触摸处理
+        // 并不严格依赖 clickable 标志，仍可能消费 ACTION_DOWN，导致外层 OnClick 不触发，
+        // 表现为"首页搜索框点击无响应"（网页页 navAddress 是单个 TextView，无此问题）。
+        // 两处都注册即可保证无论事件被谁消费都能打开搜索页。
+        binding.homeSearch.setOnClickListener { showAddressInput() }
     }
 
     private fun navigate(input: String) {
@@ -558,7 +565,19 @@ class MainActivity : AppCompatActivity() {
 
     /** 关闭全屏搜索页（带退场动画），并收起输入法。 */
     private fun closeSearchPage() {
-        if (!searchPageOpen) return
+        if (!searchPageOpen) {
+            // 状态与可见性兜底对齐：若曾因异常路径出现"未标记打开但覆盖层仍可见"，
+            // 强制隐藏，避免残留透明层拦截全屏点击（表现为首页/网页点击无响应）。
+            if (::searchPageBinding.isInitialized &&
+                searchPageBinding.root.visibility == View.VISIBLE
+            ) {
+                searchPageBinding.root.animate().cancel()
+                searchPageBinding.root.visibility = View.GONE
+                searchPageBinding.root.alpha = 1f
+                searchPageBinding.root.translationY = 0f
+            }
+            return
+        }
         searchPageOpen = false
         val token = ++searchPageAnimToken
         hideKeyboard()
