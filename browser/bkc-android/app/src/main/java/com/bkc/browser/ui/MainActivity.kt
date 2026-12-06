@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -38,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabAdapter: TabAdapter
     private lateinit var windowAdapter: WindowAdapter
     private lateinit var libraryPage: LibraryPage
+
+    /** 全屏搜索页（复刻视频设计）：手动 inflate 挂到根容器最上层。 */
+    private lateinit var searchPageBinding: com.bkc.browser.databinding.PageSearchBinding
 
     private val homeTabs = mutableSetOf<Long>()
     private var webMode = true
@@ -96,6 +100,14 @@ class MainActivity : AppCompatActivity() {
             sessions.activeTab?.session?.loadUri(url)
             showBrowse()
         }
+
+        // 全屏搜索页：手动 inflate 挂到根容器最上层，点击搜索框时覆盖显示。
+        searchPageBinding = com.bkc.browser.databinding.PageSearchBinding.inflate(
+            layoutInflater, binding.root, false,
+        )
+        binding.root.addView(searchPageBinding.root)
+        searchPageBinding.root.visibility = View.GONE
+        setupSearchPage()
 
         sessions.addChangeListener { refreshTabs() }
 
@@ -456,73 +468,215 @@ class MainActivity : AppCompatActivity() {
             (text.contains(".") && !text.contains(" "))
 
     /**
-     * 点击搜索框（网页地址栏 / 首页搜索框）弹出的自定义搜索面板。
-     * 相比系统原生 AlertDialog，提供圆角卡片样式与进出场动画（见 styles.xml 的
-     * SearchPanelDialog），两处搜索框共用同一套外观与动画，体验统一。
+     * 点击搜索框（网页地址栏 / 首页搜索框）打开全屏搜索页。
+     * 复刻视频设计：顶部返回 + 描边输入框 + 搜索按钮，下方搜索历史/本地联想。
      * 搜索行为（URL 直接跳转 / 关键词走当前引擎）完全沿用原逻辑，未做改动。
+     * [engine] 非空表示由引擎快捷入口触发，提交时用该引擎；否则用当前默认引擎。
      */
+    private var searchPageEngine: SearchEngineDef? = null
+
     private fun showAddressInput(engine: SearchEngineDef? = null) {
-        val view = layoutInflater.inflate(R.layout.dialog_search_panel, null)
-        val input = view.findViewById<android.widget.EditText>(R.id.searchPanelInput)
-        val engineTag = view.findViewById<android.widget.TextView>(R.id.searchPanelEngine)
-
-        // 面板右上角显示当前生效的搜索引擎；若由引擎快捷入口触发则显示该引擎。
-        val activeEngine = engine ?: SearchEngines.find(SearchEngines.keyOf(data.searchEngine))
-        engineTag.text = activeEngine.label
-
+        searchPageEngine = engine
+        val input = searchPageBinding.searchInput
         // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
-        // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入（英文字符本就可用）。
+        // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入。
         input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
             android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
         // 网页地址栏点击时回填当前地址；首页搜索框/引擎快捷入口触发时保持空白。
-        if (engine == null && !isHomeTab()) input.setText(binding.urlBar.text)
+        if (engine == null && !isHomeTab()) {
+            input.setText(binding.urlBar.text)
+        } else {
+            input.setText("")
+        }
         input.setSelection(input.text.length)
+        refreshSearchPanelState()
 
-        val dialog = android.app.Dialog(this, R.style.SearchPanelDialog)
-        dialog.setContentView(view)
-        // Dialog 中 XML 的 layout_margin 不一定生效，显式给内容视图设置左右边距与居中。
-        val sideMargin = (20 * resources.displayMetrics.density).toInt()
-        view.layoutParams = android.widget.FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            setMargins(sideMargin, 0, sideMargin, 0)
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
-        dialog.setCanceledOnTouchOutside(true)
-
-        fun commitSearch() {
-            val text = input.text.toString().trim()
-            if (text.isEmpty()) return
-            if (engine != null && !looksLikeUrl(text)) {
-                currentQuery = text
-                searchWith(engine)
-            } else {
-                navigate(text)
-            }
-            dialog.dismiss()
-        }
-
-        view.findViewById<View>(R.id.searchPanelGo).setOnClickListener { commitSearch() }
-        view.findViewById<View>(R.id.searchPanelCancel).setOnClickListener { dialog.dismiss() }
-        input.setOnEditorActionListener { _, actionId, event ->
-            val isGo = actionId == EditorInfo.IME_ACTION_SEARCH ||
-                actionId == EditorInfo.IME_ACTION_GO ||
-                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
-            if (isGo) { commitSearch(); true } else false
-        }
+        searchPageBinding.root.visibility = View.VISIBLE
+        // 进场动画：淡入 + 轻微上移
+        searchPageBinding.root.alpha = 0f
+        searchPageBinding.root.translationY = 24f
+        searchPageBinding.root.animate()
+            .alpha(1f).translationY(0f).setDuration(220)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         input.post { input.focusAndShowKeyboard() }
-        dialog.show()
+    }
+
+    /** 关闭全屏搜索页（带退场动画），并收起输入法。 */
+    private fun closeSearchPage() {
+        if (searchPageBinding.root.visibility != View.VISIBLE) return
+        hideKeyboard()
+        searchPageEngine = null
+        searchPageBinding.root.animate()
+            .alpha(0f).translationY(16f).setDuration(180)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction { searchPageBinding.root.visibility = View.GONE }
+            .start()
     }
 
     private fun android.widget.EditText.focusAndShowKeyboard() {
         requestFocus()
         val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
         imm.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    // ===== 全屏搜索页（复刻视频设计） =====
+
+    private fun setupSearchPage() {
+        // 返回
+        searchPageBinding.searchBack.setOnClickListener { closeSearchPage() }
+        // 清除输入
+        searchPageBinding.searchClear.setOnClickListener {
+            searchPageBinding.searchInput.setText("")
+        }
+        // 麦克风：沿用现有语音搜索占位提示
+        searchPageBinding.searchMic.setOnClickListener {
+            Toast.makeText(this, R.string.msg_voice_search, Toast.LENGTH_SHORT).show()
+        }
+        // 搜索按钮
+        searchPageBinding.searchGo.setOnClickListener { commitSearchPage() }
+        // 输入回车
+        searchPageBinding.searchInput.setOnEditorActionListener { _, actionId, event ->
+            val isGo = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isGo) { commitSearchPage(); true } else false
+        }
+        // 输入变化：切换历史面板 / 本地联想列表，控制清除按钮显隐
+        searchPageBinding.searchInput.addTextChangedListener(
+            object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    refreshSearchPanelState()
+                }
+            },
+        )
+        // 清空历史
+        searchPageBinding.searchHistoryClear.setOnClickListener {
+            data.clearHistory()
+            refreshHistoryChips()
+            refreshSearchPanelState()
+        }
+    }
+
+    /** 根据输入内容切换：空→历史胶囊；非空→本地历史匹配列表。 */
+    private fun refreshSearchPanelState() {
+        val text = searchPageBinding.searchInput.text?.toString()?.trim().orEmpty()
+        searchPageBinding.searchClear.visibility =
+            if (text.isEmpty()) View.GONE else View.VISIBLE
+        if (text.isEmpty()) {
+            searchPageBinding.searchHistoryPanel.visibility = View.VISIBLE
+            searchPageBinding.searchSuggestList.visibility = View.GONE
+            refreshHistoryChips()
+        } else {
+            searchPageBinding.searchHistoryPanel.visibility = View.GONE
+            searchPageBinding.searchSuggestList.visibility = View.VISIBLE
+            refreshSuggestions(text)
+        }
+    }
+
+    /** 用本地历史重建搜索历史胶囊。 */
+    private fun refreshHistoryChips() {
+        val group = searchPageBinding.searchHistoryChips
+        group.removeAllViews()
+        val entries = data.history.take(12)
+        if (entries.isEmpty()) {
+            val tip = TextView(this).apply {
+                text = getString(R.string.empty_search_history)
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.bkc_gray))
+                setPadding(0, 12, 0, 12)
+            }
+            group.addView(tip)
+            return
+        }
+        entries.forEach { entry ->
+            val label = if (entry.title.isNotBlank()) entry.title else entry.url
+            val chip = com.google.android.material.chip.Chip(this).apply {
+                text = label
+                isCheckable = false
+                isClickable = true
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(this@MainActivity, R.color.bkc_canvas),
+                )
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.bkc_graphite))
+                textSize = 13f
+                setOnClickListener {
+                    searchPageBinding.searchInput.setText(entry.url)
+                    searchPageBinding.searchInput.setSelection(entry.url.length)
+                }
+            }
+            group.addView(chip)
+        }
+    }
+
+    /** 用本地历史做前缀包含匹配，替代视频里的网络联想词（不额外消耗流量）。 */
+    private fun refreshSuggestions(query: String) {
+        val rv = searchPageBinding.searchSuggestList
+        val q = query.lowercase()
+        val matches = data.history
+            .map { if (it.title.isNotBlank()) it.title to it.url else it.url to it.url }
+            .filter { (label, _) -> label.lowercase().contains(q) }
+            .take(10)
+            .map { (label, url) -> label to url }
+        if (matches.isEmpty()) {
+            rv.adapter = null
+            return
+        }
+        rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this)
+        rv.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<SuggestVH>() {
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuggestVH {
+                val tv = TextView(parent.context).apply {
+                    layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+                    textSize = 15f
+                    setTextColor(ContextCompat.getColor(context, R.color.bkc_ink))
+                    setPadding(48, 28, 48, 28)
+                    background = androidx.core.content.ContextCompat.getDrawable(
+                        context, android.R.drawable.list_selector_background,
+                    )
+                }
+                return SuggestVH(tv)
+            }
+            override fun onBindViewHolder(holder: SuggestVH, position: Int) {
+                val (label, url) = matches[position]
+                val spannable = android.text.SpannableString(label)
+                val start = label.lowercase().indexOf(q)
+                if (start >= 0) {
+                    spannable.setSpan(
+                        android.text.style.ForegroundColorSpan(
+                            ContextCompat.getColor(this@MainActivity, R.color.bkc_blue),
+                        ),
+                        start, start + query.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+                (holder.itemView as TextView).text = spannable
+                holder.itemView.setOnClickListener {
+                    searchPageBinding.searchInput.setText(url)
+                    searchPageBinding.searchInput.setSelection(url.length)
+                }
+            }
+            override fun getItemCount() = matches.size
+        }
+    }
+
+    private class SuggestVH(view: View) : androidx.recyclerview.widget.RecyclerView.ViewHolder(view)
+
+    /** 提交搜索页输入：URL 直接跳转，关键词走当前（或触发）引擎。 */
+    private fun commitSearchPage() {
+        val text = searchPageBinding.searchInput.text?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) return
+        val eng = searchPageEngine
+        if (eng != null && !looksLikeUrl(text)) {
+            currentQuery = text
+            searchPageEngine = null
+            closeSearchPage()
+            searchWith(eng)
+        } else {
+            closeSearchPage()
+            navigate(text)
+        }
     }
 
     private val uiSessionListener = object : SessionListener {
@@ -1058,6 +1212,10 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (::searchPageBinding.isInitialized && searchPageBinding.root.visibility == View.VISIBLE) {
+            closeSearchPage()
+            return
+        }
         if (libraryPage.isOpen()) {
             libraryPage.close()
             return

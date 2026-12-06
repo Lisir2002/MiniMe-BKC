@@ -96,6 +96,10 @@
     <string name="q_sogou">搜狗</string>
     <string name="q_google">谷歌</string>
     <string name="msg_engine_set">已设为默认：%1$s</string>
+    <string name="action_clear">清除输入</string>
+    <string name="action_delete">删除</string>
+    <string name="search_history_title">搜索历史</string>
+    <string name="empty_search_history">暂无搜索历史</string>
     <string name="windows_title">本机标签页</string>
     <string name="windows_other">其他</string>
     <string name="win_clear">清空标签</string>

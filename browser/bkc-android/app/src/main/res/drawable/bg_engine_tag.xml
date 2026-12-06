@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 搜索面板内的引擎标签：浅蓝底圆角 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/bkc_blue_pale" />
-    <corners android:radius="10dp" />
-</shape>

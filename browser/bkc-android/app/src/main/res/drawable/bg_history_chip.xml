@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索历史胶囊：浅灰底 + 大圆角，复刻视频里的历史标签样式 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/bkc_canvas" />
+    <corners android:radius="20dp" />
+</shape>
