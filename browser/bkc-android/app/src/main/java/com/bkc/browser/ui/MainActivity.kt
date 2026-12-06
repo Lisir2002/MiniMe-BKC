@@ -489,42 +489,71 @@ class MainActivity : AppCompatActivity() {
     private var searchPageShowCard = false
 
     private fun showAddressInput(engine: SearchEngineDef? = null) {
+        BkcLogger.breadcrumb("UI: showAddressInput engine=${engine?.label ?: "default"}")
         searchPageEngine = engine
         // 令牌 +1 让上一次关闭的延迟 GONE 失效，保证"再次点击一定能打开"。
         searchPageAnimToken++
         searchPageOpen = true
-        // 网页地址栏触发：输入框保持空白，下方展示当前网页卡片；首页/引擎入口展示历史。
-        val fromWeb = engine == null && !isHomeTab()
-        searchPageShowCard = fromWeb
-        if (fromWeb) {
-            val tab = sessions.activeTab
-            val title = tab?.title?.takeIf { it.isNotBlank() && it != "新标签" }
-                ?: getString(R.string.app_name)
-            val url = tab?.uri?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
-                ?: "—"
-            searchPageBinding.searchCurrentTitle.text = title
-            searchPageBinding.searchCurrentUrl.text = url
-        }
+        val openToken = searchPageAnimToken
 
-        val input = searchPageBinding.searchInput
-        // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
-        // 直接输入中文搜索词时体验很差。用普通文本类型，网址照样能输入。
-        input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
-            android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
-        // 无论首页还是网页，打开搜索页时输入框都留空待填写。
-        input.setText("")
-        input.setSelection(0)
-        refreshSearchPanelState()
-
+        // —— 第 1 步：先让页面可见并处于稳定初态。
+        // 关键：显示必须与"内容刷新"解耦。rc38 曾把 refreshSearchPanelState() 放在显示之前，
+        // 一旦面板刷新抛异常，后面的 VISIBLE / 动画 / 聚焦 / 弹键盘全部被跳过，表现为
+        // "点了没动画、输入框不聚焦、输入法不弹"。这里把显示提前，任何内容异常都不再阻断。
         val root = searchPageBinding.root
         root.visibility = View.VISIBLE
-        // 进场动画：淡入 + 轻微上移。显式重置 alpha/位移，避免上次动画残留导致不可见。
         root.alpha = 0f
         root.translationY = 24f
+
+        // —— 第 2 步：内容准备（网页卡片 / 面板），单独 try-catch，失败只影响面板不影响显示。
+        val fromWeb = engine == null && !isHomeTab()
+        searchPageShowCard = fromWeb
+        try {
+            if (fromWeb) {
+                val tab = sessions.activeTab
+                val title = tab?.title?.takeIf { it.isNotBlank() && it != "新标签" }
+                    ?: getString(R.string.app_name)
+                val url = tab?.uri?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
+                    ?: "—"
+                searchPageBinding.searchCurrentTitle.text = title
+                searchPageBinding.searchCurrentUrl.text = url
+            }
+            val input = searchPageBinding.searchInput
+            // 不要用 TYPE_TEXT_VARIATION_URI：多数中文输入法见到 URI 变体会强制切英文键盘，
+            // 直接输入中文搜索词体验很差。用普通文本类型，网址照样能输入。
+            input.inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            // 无论首页还是网页，打开搜索页时输入框都留空待填写。
+            input.setText("")
+            input.setSelection(0)
+            refreshSearchPanelState()
+        } catch (t: Throwable) {
+            // 面板刷新失败不能阻断搜索页显示与聚焦；降级为历史面板并如实记录。
+            BkcLogger.e(TAG, "refreshSearchPanelState failed, fallback to history", t)
+            searchPageBinding.searchCurrentPageCard.visibility = View.GONE
+            searchPageBinding.searchSuggestList.visibility = View.GONE
+            searchPageBinding.searchHistoryPanel.visibility = View.VISIBLE
+        }
+
+        // —— 第 3 步：进场动画。用 postDelayed 兜底强制归位，避免动画被打断时 alpha 卡在 0
+        // 导致整页透明（同样表现为"没动画、点不到输入框"）。
         root.animate()
             .alpha(1f).translationY(0f).setDuration(220)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        input.post { input.focusAndShowKeyboard() }
+        root.postDelayed({
+            if (openToken == searchPageAnimToken && searchPageOpen) {
+                root.alpha = 1f
+                root.translationY = 0f
+            }
+        }, 260)
+
+        // —— 第 4 步：聚焦 + 弹键盘。必须等 view 完成 attach/measure 后再做，
+        // 同帧 requestFocus + SHOW_IMPLICIT 在多数机型上会被系统直接忽略。
+        root.post {
+            if (!searchPageOpen || openToken != searchPageAnimToken) return@post
+            searchPageBinding.searchInput.focusAndShowKeyboard()
+            BkcLogger.breadcrumb("UI: searchInput focused")
+        }
     }
 
     /** 关闭全屏搜索页（带退场动画），并收起输入法。 */
@@ -549,10 +578,24 @@ class MainActivity : AppCompatActivity() {
         }, 200)
     }
 
+    /**
+     * 让输入框真正拿到焦点并弹出软键盘。
+     * - requestFocus(FOCUS_DOWN)：确保焦点落在输入框而非容器。
+     * - SHOW_FORCED：SHOW_IMPLICIT 在页面刚显示、窗口尚未获得焦点时会被系统吞掉。
+     * - 延迟二次重试：覆盖输入法首次未就绪的机型；校验搜索页仍处于打开态，避免关闭后误弹。
+     */
     private fun android.widget.EditText.focusAndShowKeyboard() {
-        requestFocus()
-        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        isFocusable = true
+        isFocusableInTouchMode = true
+        requestFocus(android.view.View.FOCUS_DOWN)
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+            as android.view.inputmethod.InputMethodManager
+        imm.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_FORCED)
+        postDelayed({
+            if (!searchPageOpen || !isAttachedToWindow) return@postDelayed
+            if (!hasFocus()) requestFocus(android.view.View.FOCUS_DOWN)
+            imm.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_FORCED)
+        }, 160)
     }
 
     // ===== 全屏搜索页（复刻视频设计） =====
@@ -560,9 +603,14 @@ class MainActivity : AppCompatActivity() {
     private fun setupSearchPage() {
         // 返回
         searchPageBinding.searchBack.setOnClickListener { closeSearchPage() }
+        // 点击输入框本身：兜底聚焦并弹键盘（覆盖自动聚焦被系统吞掉的机型）。
+        searchPageBinding.searchInput.setOnClickListener {
+            (it as android.widget.EditText).focusAndShowKeyboard()
+        }
         // 清除输入
         searchPageBinding.searchClear.setOnClickListener {
             searchPageBinding.searchInput.setText("")
+            searchPageBinding.searchInput.focusAndShowKeyboard()
         }
         // 麦克风：沿用现有语音搜索占位提示
         searchPageBinding.searchMic.setOnClickListener {
