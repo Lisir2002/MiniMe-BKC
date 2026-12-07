@@ -58,6 +58,21 @@ class MainActivity : AppCompatActivity() {
      */
     private var pendingEngineSearchUri: String? = null
 
+    /**
+     * 粘性引擎搜索会话：标签ID -> 发起搜索时的目标结果页 URL。
+     *
+     * 根因（rc40 录屏 1000058407）：抖音是 SPA，搜索结果页加载后内部会不断跳转
+     * （滚动加载、客户端路由、hash 变化），每次 onLocationChange 都会 notifyChanged →
+     * refreshTabs → syncLayer → updateEngineBar(tab.uri)。跳变后的 tab.uri 已偏离 /search，
+     * isSearchResultsPage 判 false → 引擎行被隐藏；而 pendingEngineSearchUri 只在首次
+     * onPageStop 用一次就清空，后续没有兜底，引擎行就永久消失（录屏里时隐时现）。
+     *
+     * 修复：按标签记住"正处于某引擎搜索结果页"这一事实。只要该标签还停留在这次搜索的
+     * 目标站点内，就持续显示引擎行，不受 SPA 跳变影响。只有用户主动导航到站外
+     * （点进具体结果网页，host 变化）或切到别的标签时才清除，此时引擎行按真实 URL 隐藏。
+     */
+    private val engineSearchTabs = mutableMapOf<Long, String>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // targetSdk 35 默认 edge-to-edge，内容会绘制到状态栏后面导致顶栏与状态栏重叠。
@@ -255,9 +270,24 @@ class MainActivity : AppCompatActivity() {
      * （回调可能来自后台标签或加载中间态）。且只在可见性真正变化时 setVisibility，
      * 避免 contentContainer 反复 resize 导致 GeckoView 视口抖动、点击落空。
      */
+    /**
+     * 统一决策引擎行显示。
+     * - 若活动标签记有粘性引擎搜索会话，且当前 URL 仍停留在该搜索目标站点内
+     *   （抖音 SPA 的路由/hash 跳变都还在 douyin.com 域内），强制显示引擎行；
+     * - 否则按给定 URL / 活动标签真实 URL 判定是否为搜索结果页。
+     * 这样既修抖音 SPA 跳变误隐，又不影响"点进具体结果网页后隐藏引擎行"。
+     */
     private fun updateEngineBar(uri: String? = null) {
-        val effective = uri ?: sessions.activeTab?.uri
-        val want = if (SearchEngines.isSearchResultsPage(effective)) View.VISIBLE else View.GONE
+        val tab = sessions.activeTab
+        val realUri = uri ?: tab?.uri
+        val sticky = tab?.id?.let { engineSearchTabs[it] }
+        val withinStickySite = sticky != null && realUri != null &&
+            UrlUtils.sameHost(sticky, realUri)
+        val want = if (withinStickySite || SearchEngines.isSearchResultsPage(realUri)) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
         if (binding.engineBar.visibility != want) {
             binding.engineBar.visibility = want
         }
@@ -266,6 +296,8 @@ class MainActivity : AppCompatActivity() {
     private fun syncLayer() {
         if (isHomeTab()) {
             showHome()
+            // 回到内建首页说明已彻底离开搜索，清掉该标签的粘性会话。
+            sessions.activeTab?.id?.let { engineSearchTabs.remove(it) }
             updateEngineBar(null)
         } else {
             showBrowse()
@@ -277,6 +309,7 @@ class MainActivity : AppCompatActivity() {
         tabAdapter = TabAdapter(
             onSelect = { id -> sessions.switchToId(id) },
             onClose = { id ->
+                engineSearchTabs.remove(id)
                 val idx = sessions.allTabs.indexOfFirst { it.id == id }
                 if (idx >= 0) sessions.closeTab(idx)
             },
@@ -351,6 +384,8 @@ class MainActivity : AppCompatActivity() {
         if (input.isBlank()) return
         // 搜索/跳转发生即收起输入法：用户已确认输入，键盘应让出页面空间。
         hideKeyboard()
+        // 用户从搜索框/地址栏手动提交新地址，视为离开原引擎搜索会话，先清除。
+        sessions.activeTab?.id?.let { engineSearchTabs.remove(it) }
         val word = input.trim()
         val uri = UrlUtils.resolve(word, data.searchEngine)
         // 只有“搜索词”才更新 currentQuery；输入 URL 时保留上一次的搜索词。
@@ -447,8 +482,12 @@ class MainActivity : AppCompatActivity() {
         // 记录目标结果页 URL：抖音等 SPA/风控站点加载后 URL 会偏离 /search，
         // onPageStop 首次校正据此判定，避免切换引擎时引擎行被误隐藏。
         pendingEngineSearchUri = uri
+        // 记录粘性引擎搜索会话：抖音等 SPA 搜索页内部路由跳变不再误隐藏引擎行。
         val tab = sessions.activeTab
-        if (tab != null) markWeb(tab.id)
+        if (tab != null) {
+            markWeb(tab.id)
+            engineSearchTabs[tab.id] = uri
+        }
         tab?.session?.loadUri(uri)
         showBrowse()
     }
@@ -832,6 +871,14 @@ class MainActivity : AppCompatActivity() {
                 uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("file://") -> {
                     markWeb(tab.id)
                     showBrowse()
+                    // 粘性会话清理：用户从引擎搜索结果页点进站外结果网页（host 变化），
+                    // 说明已离开这次搜索，清除会话，让引擎行按真实 URL 正常隐藏。
+                    // 抖音 SPA 站内路由/hash 跳变 host 不变，不会误清。
+                    val sticky = engineSearchTabs[tab.id]
+                    if (sticky != null && !UrlUtils.sameHost(sticky, uri)) {
+                        engineSearchTabs.remove(tab.id)
+                        BkcLogger.breadcrumb("UI: engine session cleared (left site) -> ${uri.take(60)}")
+                    }
                     // 关键：导航中间态不切换引擎栏。加载过程中 URL 会多次变化，
                     // 若此时反复 setVisibility，contentContainer（GeckoView）高度反复
                     // 变化 56dp，视口 reflow 会让用户点击落空、引擎栏停在错误状态。
@@ -961,6 +1008,7 @@ class MainActivity : AppCompatActivity() {
                 closeWindows()
             },
             onClose = { id ->
+                engineSearchTabs.remove(id)
                 val idx = sessions.allTabs.indexOfFirst { it.id == id }
                 if (idx >= 0) sessions.closeTab(idx)
             },

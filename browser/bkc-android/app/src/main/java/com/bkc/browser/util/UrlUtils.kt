@@ -47,6 +47,28 @@ object UrlUtils {
     }.getOrDefault(uri)
 
     /**
+     * 纯字符串提取主机名（去端口、忽略大小写），不依赖 java.net.URI，
+     * 因此抖音这类 query/path 含空格、`|`、`{}` 等字符的 URL 也不会抛异常。
+     */
+    fun hostOf(uri: String): String? {
+        val sep = uri.indexOf("://")
+        if (sep <= 0) return null
+        val rest = uri.substring(sep + 3)
+        val slash = rest.indexOf('/')
+        var h = (if (slash >= 0) rest.substring(0, slash) else rest).lowercase()
+        val colon = h.indexOf(':')
+        if (colon >= 0) h = h.substring(0, colon)
+        return h.ifBlank { null }
+    }
+
+    /** 两个 URL 是否同一主机（用于识别 SPA 站内路由跳变）。 */
+    fun sameHost(a: String, b: String): Boolean {
+        val ha = hostOf(a) ?: return false
+        val hb = hostOf(b) ?: return false
+        return ha == hb
+    }
+
+    /**
      * 从搜索结果页 URL 提取用户关键词，供切换搜索引擎时复用。
      * 兼容六大引擎的 query 参数（q/wd/query/word/keyword/kw/text）与抖音的 path 形式。
      * 若参数值本身是上一引擎的 URL（历史错误数据），最多再向内解析两层。

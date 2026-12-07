@@ -73,4 +73,18 @@ class SearchEnginesTest {
         assertFalse(SearchEngines.isSearchResultsPage(""))
         assertFalse(SearchEngines.isSearchResultsPage("about:home"))
     }
+
+    @Test
+    fun `抖音SPA站内跳变同host 站外结果页异host`() {
+        val target = "https://www.douyin.com/search/%E6%96%97%E7%A0%B4%E8%8B%8D%E7%A9%B9"
+        // 抖音 SPA 站内路由/hash 跳变：同 host，应视为仍在搜索会话内，引擎行保持显示。
+        assertTrue(UrlUtils.sameHost(target, "https://www.douyin.com/video/7123456789"))
+        assertTrue(UrlUtils.sameHost(target, "https://www.douyin.com/search/王者荣耀|攻略?type=video"))
+        assertTrue(UrlUtils.sameHost(target, "https://WWW.DOUYIN.COM:443/user/abc"))
+        // 点进站外具体结果网页：异 host，应清除会话并隐藏引擎行。
+        assertFalse(UrlUtils.sameHost(target, "https://www.ithome.com/0/斗破苍穹"))
+        assertFalse(UrlUtils.sameHost(target, "https://m.douyin.com/video/abc"))
+        // 含特殊字符的 URL 不能因 java.net.URI 抛异常而误判。
+        assertTrue(UrlUtils.sameHost("https://www.baidu.com/s?wd=王者荣耀|攻略{}", "https://www.baidu.com/item/x"))
+    }
 }
