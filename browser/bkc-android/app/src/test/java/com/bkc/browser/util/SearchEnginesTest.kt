@@ -75,6 +75,19 @@ class SearchEnginesTest {
     }
 
     @Test
+    fun `网页换词搜索后百度结果页与站内首页的粘性判定`() {
+        // 录屏 f_014-017：从小说网页换词搜"斗破苍穹小说免费"回到百度结果页。
+        // 目标结果页 URL 是 /s?wd=...，识别为结果页；加载中回调的同源首页 "/" 不是结果页。
+        // 修复靠粘性会话（sameHost 同源）容忍这次回调，引擎行不再被误隐藏。
+        val target = "https://www.baidu.com/s?wd=斗破苍穹小说免费"
+        assertTrue(SearchEngines.isSearchResultsPage(target))
+        assertFalse(SearchEngines.isSearchResultsPage("https://www.baidu.com/"))
+        // 同源判定成立 -> 粘性会话生效，引擎行保持显示。
+        assertTrue(UrlUtils.sameHost(target, "https://www.baidu.com/"))
+        assertTrue(UrlUtils.sameHost(target, "https://www.baidu.com/s?wd=换词"))
+    }
+
+    @Test
     fun `抖音SPA站内跳变同host 站外结果页异host`() {
         val target = "https://www.douyin.com/search/%E6%96%97%E7%A0%B4%E8%8B%8D%E7%A9%B9"
         // 抖音 SPA 站内路由/hash 跳变：同 host，应视为仍在搜索会话内，引擎行保持显示。

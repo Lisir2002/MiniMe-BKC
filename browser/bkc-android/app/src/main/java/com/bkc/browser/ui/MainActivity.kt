@@ -398,6 +398,13 @@ class MainActivity : AppCompatActivity() {
             showHome()
         } else {
             if (tab != null) markWeb(tab.id)
+            // 【rc42】搜索框提交的搜索也记录目标 URL + 粘性会话，与 searchWith 对称：
+            // onPageStop 用目标结果页判定（target 优先），不再受加载中 tab.uri 波动影响。
+            // 网页内换词搜索（commitSearchPage -> navigate）正是录屏 f_014-017 的路径。
+            if (SearchEngines.isSearchResultsPage(uri)) {
+                pendingEngineSearchUri = uri
+                if (tab != null) engineSearchTabs[tab.id] = uri
+            }
             tab?.session?.loadUri(uri)
             showBrowse()
         }
@@ -878,6 +885,17 @@ class MainActivity : AppCompatActivity() {
                     if (sticky != null && !UrlUtils.sameHost(sticky, uri)) {
                         engineSearchTabs.remove(tab.id)
                         BkcLogger.breadcrumb("UI: engine session cleared (left site) -> ${uri.take(60)}")
+                    }
+                    // 【rc42】通用兜底：任何路径（navigate 搜索框提交 / onNewTabRequested
+                    // 网页内跳转 / 前进后退）到达搜索结果页时，都自动建立粘性会话。
+                    // 旧实现只有 searchWith（点引擎图标）会记录目标 URL，导致"在网页里
+                    // 换词搜索"这类路径无粘性会话，百度加载中回调同源首页 /s 之外的
+                    // url 时引擎行被隐藏且不再恢复（录屏 f_014-017）。
+                    if (SearchEngines.isSearchResultsPage(uri)) {
+                        if (engineSearchTabs[tab.id] == null) {
+                            engineSearchTabs[tab.id] = uri
+                            BkcLogger.breadcrumb("UI: engine session auto-track -> ${uri.take(60)}")
+                        }
                     }
                     // 关键：导航中间态不切换引擎栏。加载过程中 URL 会多次变化，
                     // 若此时反复 setVisibility，contentContainer（GeckoView）高度反复
